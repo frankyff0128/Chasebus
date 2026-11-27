@@ -229,6 +229,55 @@ body{font-family:"Noto Sans HK","Noto Sans CJK HK","Noto Sans TC",system-ui,sans
 #routePanel .hrow input{flex:1;min-width:0;background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--fg);border-radius:20px;padding:9px 14px}
 .rpitem{display:block;width:100%;text-align:left;margin:6px 0;white-space:normal}
 .rpitem small{color:var(--muted);margin-left:6px}
+
+/* ===== v17.5 結果卡片重新設計（原生 App 質感） ===== */
+#results{padding:8px 14px max(28px,env(safe-area-inset-bottom))}
+.grp{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;letter-spacing:.18em;padding:4px 12px 4px 14px;border-radius:999px;margin:14px 2px 10px}
+.res{background:linear-gradient(180deg,rgba(22,33,48,.92),rgba(15,24,36,.95));border:1px solid rgba(255,255,255,.08);border-radius:20px;padding:14px 16px;margin-bottom:10px;box-shadow:0 4px 16px rgba(0,0,0,.28);transition:transform .12s ease,border-color .15s ease,box-shadow .15s ease;-webkit-tap-highlight-color:transparent}
+.res:active{transform:scale(.988)}
+.res[aria-selected="true"]{border-color:rgba(39,211,176,.78);background:linear-gradient(180deg,rgba(24,42,54,.96),rgba(14,27,38,.98));box-shadow:0 0 0 1px rgba(39,211,176,.35),0 8px 24px rgba(0,0,0,.4)}
+.rc-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding-bottom:11px;margin-bottom:11px;border-bottom:1px solid rgba(255,255,255,.06)}
+.rc-left{display:flex;flex-direction:column;gap:5px;min-width:0}
+.rc-time{display:flex;align-items:baseline;gap:3px;line-height:1;font-variant-numeric:tabular-nums}
+.rc-time b{font-size:30px;font-weight:700;letter-spacing:-.03em;color:#f5fbff}
+.rc-time small{font-size:13px;font-weight:500;color:var(--muted)}
+.rc-badges{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.rc-pill{display:inline-flex;align-items:center;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;letter-spacing:.01em}
+.rc-pill.good{background:rgba(39,211,176,.16);color:#6ef0d6}
+.rc-pill.wait{background:rgba(74,168,255,.16);color:#8ecaff}
+.rc-pill.est{background:rgba(245,184,61,.12);color:#f3bf58;border:1px solid rgba(245,184,61,.3)}
+.rc-right{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0}
+.rc-eta-row{display:flex;align-items:center;gap:6px}
+.rc-eta{display:inline-flex;align-items:center;justify-content:center;padding:4px 11px;border-radius:10px;font-size:15px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.rc-eta.y{background:linear-gradient(135deg,#ffd43b,#f59f00);color:#231900;box-shadow:0 2px 10px rgba(245,159,0,.28)}
+.rc-eta.g{background:linear-gradient(135deg,#25c685,#169c65);color:#031c12;box-shadow:0 2px 10px rgba(37,198,133,.24)}
+.rc-meta{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.rc-fare{opacity:.72}
+.rc-rail{position:relative;display:flex;flex-direction:column;gap:8px}
+.rc-walk{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);padding-left:2px}
+.rc-walk i{display:inline-block;width:6px;height:6px;border-radius:50%;background:rgba(143,161,173,.45);flex-shrink:0}
+.rc-leg{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px}
+.res .rt{display:inline-flex;align-items:center;justify-content:center;min-width:44px;padding:3px 9px;border-radius:8px;font-size:13px;font-weight:800;letter-spacing:.02em;background:#d9383a;color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.28)}
+.res .rt.c{background:#2d9cdb;color:#031624}
+.res .rt[data-k]{text-decoration:none;position:relative;cursor:pointer}
+.res .rt[data-k]::after{content:"";position:absolute;top:3px;right:3px;width:4px;height:4px;border-radius:50%;background:rgba(255,255,255,.72)}
+.res .rt.c[data-k]::after{background:rgba(3,22,36,.55)}
+.rc-stops{display:flex;flex-direction:column;min-width:0;gap:1px}
+.rc-s1{font-size:14px;font-weight:600;color:#f1f7fa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rc-s2{font-size:12.5px;color:#9cb0bd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rc-s2::before{content:"→ ";opacity:.55}
+.rc-cnt{font-size:11.5px;color:var(--muted);background:rgba(255,255,255,.05);padding:2px 7px;border-radius:7px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rc-tr{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:1px 0 1px 18px;padding:4px 10px;border-left:2px solid rgba(39,211,176,.45);background:rgba(255,255,255,.03);border-radius:0 10px 10px 0;font-size:12.5px;color:#b8c8d4}
+.rc-tr .wt{font-weight:700;font-variant-numeric:tabular-nums}
+.rc-tr .wt.y{color:#ffd43b}
+.rc-tr .wt.g{color:#5ce0b5}
+.rc-tr .rc-sched{font-size:10.5px;padding:1px 6px;border-radius:6px;background:rgba(255,255,255,.07);color:var(--muted)}
+.rc-alts{margin-top:10px;padding-top:9px;border-top:1px dashed rgba(255,255,255,.08);display:flex;flex-direction:column;gap:5px}
+.rc-alts-h{font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.08em}
+.rc-alt-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;color:#c3d2dc}
+.rc-alt-legs{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.rc-alt-row .rt{min-width:34px;padding:1px 6px;font-size:11.5px;border-radius:6px}
+.rc-alt-t{font-size:12px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body data-view="home">
@@ -239,7 +288,7 @@ body{font-family:"Noto Sans HK","Noto Sans CJK HK","Noto Sans TC",system-ui,sans
 </div>
 <div id="envWarn" class="banner" hidden style="position:fixed;z-index:1300;left:12px;right:12px;top:70px"></div>
 <button type="button" class="fab" id="btnSet" aria-label="設定">⚙</button>
-<div class="brand">追巴士<span class="ver">v17.4</span></div>
+<div class="brand">追巴士<span class="ver">v17.5</span></div>
 <button type="button" class="fab" id="locate" aria-label="回到目前位置">◎</button>
 
 <div id="homeBox">
@@ -320,13 +369,14 @@ const PED = 'https://mapapi.hkmapservice.gov.hk/PedRoute/NAServer/route/';
 const pedCache = new Map(), pedPath = new Map(); let pedMode = null, pedFails = 0, pedOk = 0;
 const DEBUG = /beta|debug/i.test(location.pathname) || /[?&]debug=1/.test(location.search);   // 只有創作者的測試網址才顯示資料測試與除錯檢查
 /* 參數：全部集中在這裏，方便測試時調整 */
-const SPEED = { rO: 400, rD: 700, trMin: 5, maxRides: 3, directN: 40, directKeys: 160, firstKeys: 100, chosenKeys: 300, extraPlans: 80, extraKeys: 500, suppKeys: 500, suppSpots: 999, originStops: 25, etaMs: 8000, phaseMs: 6000, walkMs: 2500, refineN: 16, beam: 150, merge: 1, spec: 0, budgetMs: 6000, hubs: 1, nocache: 0, sched: 1, op: 1, nightSlack: 30, opHorizon: 75, shiftN: 12, shiftKeys: 120, waitSaveMin: 5, waitSaveSlack: 5, ctbSampleMax: 4, tr2Share: 0.3 };
+const SPEED = { rO: 400, rD: 700, trMin: 5, maxRides: 3, directN: 40, directKeys: 160, firstKeys: 100, chosenKeys: 300, extraPlans: 80, extraKeys: 500, suppKeys: 500, suppSpots: 999, originStops: 25, etaMs: 8000, phaseMs: 6000, walkMs: 3000, refineN: 16, beam: 150, merge: 1, spec: 0, budgetMs: 6000, hubs: 1, nocache: 0, sched: 1, op: 1, nightSlack: 30, opHorizon: 75, shiftN: 12, shiftKeys: 120, waitSaveMin: 5, waitSaveSlack: 5, ctbSampleMax: 4, tr2Share: 0.3 };
 { const q = new URLSearchParams(location.search); for (const k of Object.keys(SPEED)) if (q.has(k) && isFinite(+q.get(k))) SPEED[k] = +q.get(k); }   // 測試用：網址後面加 ?rides=… 之類可以覆蓋（例如 ?maxRides=3&merge=0）
 const pedKey = (a, b) => a.lat.toFixed(5) + ',' + a.lng.toFixed(5) + '|' + b.lat.toFixed(5) + ',' + b.lng.toFixed(5);
+const REAL_SAME_STOP_M = 50; // 真實步行不足 50 米才視為原站（0 分鐘）
 function realMin(a, b, fbM, transfer) {
   const m = pedCache.get(pedKey(a, b));
   if (m === undefined) return transfer ? walkTr(fbM) : walkMin(fbM);
-  return (transfer && m < SAME_STOP_M) ? 0 : Math.max(1, Math.ceil(m / WALK_M_PER_MIN));
+  return (transfer && m < REAL_SAME_STOP_M) ? 0 : Math.max(1, Math.ceil(m / WALK_M_PER_MIN));
 }
 async function pedRoute(a, b) {
   const key = pedKey(a, b);
@@ -359,7 +409,7 @@ async function prefetchWalk(pairs, label, force) {
   for (const [a, b] of pairs) {
     if (!a || !b) continue;
     const k = pedKey(a, b);
-    if (seen.has(k) || pedCache.has(k) || (!force && hav(a.lat, a.lng, b.lat, b.lng) < SAME_STOP_M)) continue;
+    if (seen.has(k) || pedCache.has(k) || (!force && hav(a.lat, a.lng, b.lat, b.lng) < 30)) continue;
     seen.add(k); todo.push([a, b]);
   }
   if (!todo.length) return;
@@ -1595,7 +1645,7 @@ async function runSearch(boost) {
       const pen = x => x.ev.legs.reduce((a, l) => { const w = Math.max(0, l.wait / 60000); return a + w + w * w / 20; }, 0);
       const trWalk = x => x.ev.legs.slice(0, -1).reduce((a, l) => a + (l.walkAfter || 0), 0);
       /* 去除重複：同一組路線（例如都是 8P 轉 116），只保留總時間最短的一個；總時間相同時優先保留轉乘步行較少者（如原站轉車），再看候車扣分 */
-      const sigOf = x => x.plan.legs.map(l => l.r.id).join('>');
+      const sigOf = x => x.plan.legs.map(l => l.r.route).join('>');
       const dedupe = arr => {
         const m = new Map();
         for (const x of arr) {
@@ -1633,7 +1683,7 @@ async function runSearch(boost) {
       { // 合併：轉乘次數相同、最後一程是同一班車（同一路線同一上車站）的方案併成一張卡片，其餘路線列在「也可乘」，並顯示各自的候車時間
         const gm = new Map(), grouped = [];
         for (const x of T2) {
-          const L = x.plan.legs[x.plan.legs.length - 1], k = x.ev.transfers + '|' + x.plan.legs.map(q => q.r.stops[q.i] + '>' + q.r.stops[q.j]).join('|') + '|' + L.r.id;
+          const L = x.plan.legs[x.plan.legs.length - 1], k = x.ev.transfers + '|' + x.plan.legs.map(q => q.r.stops[q.i] + '>' + q.r.stops[q.j]).join('|') + '|' + L.r.route;
           const reps = gm.get(k) || [], g = reps.find(q => Math.abs(rnd(x.ev) - rnd(q.ev)) <= 5);
           if (g) { if (g.alts.length < 4) g.alts.push(x); } else { x.alts = []; reps.push(x); gm.set(k, reps); grouped.push(x); }
         }
@@ -1645,7 +1695,7 @@ async function runSearch(boost) {
       T2.forEach(x => {
         if (bestD === null) { x.tag = ''; return; }
         const dt = rnd(x.ev) - bestD, ws = waitSavedOf(x);
-        x.tag = dt < 0 ? ('轉' + x.ev.transfers + '次車快' + (-dt) + '分鐘') : (dt === 0 ? ('同時間少等' + ws + '分鐘') : ('少等' + ws + '分鐘（慢' + dt + '分）'));
+        x.tag = dt < 0 ? ('快 ' + (-dt) + ' 分') : (dt === 0 ? ('少等 ' + ws + ' 分') : ('少等 ' + ws + ' 分 · 慢 ' + dt + ' 分'));
       });
       current = D.concat(T2); nDirect = D.length;
       shownD = Math.min(D.length, 5); shownT = Math.min(T2.length, 10); selectedIdx = -1;
@@ -1777,7 +1827,7 @@ async function runSearch(boost) {
     try { // 轉乘點微調：對前 shiftN 組不同路線組合，把轉乘點沿前一程巴士往後移 1 至 3 站，第二程在 100 米內有站就多評估一次（例如多坐一站原站轉車）
       const seenSig = new Set(), top = [];
       for (const x of [...T].sort((a, b) => rnd(a.ev) - rnd(b.ev))) {
-        const s = x.plan.legs.map(l => l.r.id).join('>');
+        const s = x.plan.legs.map(l => l.r.route).join('>');
         if (seenSig.has(s)) continue;
         seenSig.add(s); top.push(x);
         if (top.length >= SPEED.shiftN) break;
@@ -2054,18 +2104,28 @@ function renderResults() {
   const card = ({ ev, plan, tag, alts }, idx) => {
     const first = ev.legs[0], nt = searchState.net;
     const mins = Math.max(1, Math.round(ev.totalSec / 60));
-    const walkTxt = m => `<div class="sub walk">步行 ${m} 分</div>`;
-    const detail = (ev.walkO > 0 ? walkTxt(ev.walkO) : '') + ev.legs.map((l, k) => {
+    const etaTxt = first.nextMin < 1 ? '即將' : first.nextMin + ' 分';
+    const etaCls = first.nextMin < 6 ? 'y' : 'g';
+    const tagCls = tag && tag.indexOf('少等') >= 0 ? 'wait' : 'good';
+    const walkRow = (m, end) => `<div class="rc-walk"><i></i><span>步行 ${m} 分${end ? '到終點' : '往車站'}</span></div>`;
+    const rail = (ev.walkO > 0 ? walkRow(ev.walkO, false) : '') + ev.legs.map((l, k) => {
       const bs = nt.stops.get(l.r.stops[l.i]), as = nt.stops.get(l.r.stops[l.j]);
       const sched = l.board.rmk && l.board.rmk.indexOf('原定') >= 0;
       const w = Math.max(0, Math.round(l.wait / 60000));
-      return (k > 0 ? `<div class="sub trw">轉乘 <b>${esc(l.r.route)}</b>${ev.legs[k - 1].walkAfter > 0 ? ' · 步行 ' + ev.legs[k - 1].walkAfter + ' 分' : ''} · 等 <span class="wt ${w < 5 ? 'y' : 'g'}">${w} 分鐘</span>${sched ? ' · 原定班次' : ''}</div>` : '') +
-        `<div class="sub leg">${rtBadge(l.r, k)}<span class="tstop">${esc(bs.name)}</span><span class="arrw">→<small>${l.nStops} 站</small></span><span class="${k < ev.legs.length - 1 ? 'tstop' : 'stp'}">${esc(as.name)}</span></div>` + (k === ev.legs.length - 1 && l.walkAfter > 0 ? walkTxt(l.walkAfter) : '');
-    }).join('') + ((alts && alts.length) ? `<div class="sub alts"><b>也可乘</b>${alts.map((a, ai) => '<div>' + a.ev.legs.map((l, kk) => { const w = Math.max(0, Math.round(l.wait / 60000)); return rtBadge(l.r, kk, ai) + ' <span class="wt ' + (w < 5 ? 'y' : 'g') + '">' + w + ' 分</span>' + (l.board.rmk && l.board.rmk.indexOf('原定') >= 0 ? '（原定班次）' : ''); }).join(' → ') + '，約 ' + Math.max(1, Math.round(a.ev.totalSec / 60)) + ' 分鐘</div>').join('')}</div>` : '');
+      const trWalk = k > 0 ? ev.legs[k - 1].walkAfter : 0;
+      const trRow = k > 0 ? `<div class="rc-tr"><span>${trWalk > 0 ? '步行 ' + trWalk + ' 分' : '原站轉乘'}</span><span>·</span><span>等 <span class="wt ${w < 5 ? 'y' : 'g'}">${w} 分</span></span>${sched ? '<span class="rc-sched">時間表</span>' : ''}</div>` : '';
+      const legRow = `<div class="rc-leg">${rtBadge(l.r, k)}<div class="rc-stops"><div class="rc-s1">${esc(bs.name)}</div><div class="rc-s2">${esc(as.name)}</div></div><span class="rc-cnt">${l.nStops} 站</span></div>`;
+      return trRow + legRow + (k === ev.legs.length - 1 && l.walkAfter > 0 ? walkRow(l.walkAfter, true) : '');
+    }).join('');
+    const altHtml = (alts && alts.length) ? `<div class="rc-alts"><div class="rc-alts-h">也可乘</div>${alts.map((a, ai) => `<div class="rc-alt-row"><div class="rc-alt-legs">${a.ev.legs.map((l, kk) => { const w = Math.max(0, Math.round(l.wait / 60000)); return rtBadge(l.r, kk, ai) + '<span class="wt ' + (w < 5 ? 'y' : 'g') + '">' + w + '分</span>'; }).join('<span style="opacity:.4">→</span>')}</div><span class="rc-alt-t">${Math.max(1, Math.round(a.ev.totalSec / 60))} 分</span></div>`).join('')}</div>` : '';
+    const badges = (tag ? `<span class="rc-pill ${tagCls}">${esc(tag)}</span>` : (ev.transfers ? `<span class="rc-pill good">轉 ${ev.transfers} 次</span>` : '')) + (ev.est ? '<span class="rc-pill est">估算</span>' : '');
+    const meta = (first.next2Min != null ? `<span>下班 ${first.next2Min < 1 ? '即將' : first.next2Min + '分'}</span>` : '') + `<span class="rc-fare">${fareTxt(ev, plan)}</span>`;
     return `<div class="res" role="button" tabindex="0" data-idx="${idx}" aria-selected="${idx === selectedIdx}">
-      <div class="top"><div class="tot">約 <b>${mins}</b> 分鐘${ev.transfers ? (tag ? '' : `<span class="tag">轉${ev.transfers}次車</span>`) : ''}${tag ? `<span class="tag good${ev.transfers ? ' sm' : ''}">${esc(tag)}</span>` : ''}${ev.est ? '<span class="tag warn">含估算</span>' : ''}</div>
-      <div class="fare">${fareTxt(ev, plan)}</div><div class="nx">下一班 ${etaPill(first.nextMin)}${first.next2Min != null ? ' <span class="nx2">再下一班 ' + minTxt(first.next2Min) + '</span>' : ''}</div></div>
-      ${detail}</div>`;
+      <div class="rc-head">
+        <div class="rc-left"><div class="rc-time"><b>${mins}</b><small>分鐘</small></div>${badges ? `<div class="rc-badges">${badges}</div>` : ''}</div>
+        <div class="rc-right"><div class="rc-eta-row"><span class="rc-eta ${etaCls}">${etaTxt}</span></div><div class="rc-meta">${meta}</div></div>
+      </div>
+      <div class="rc-rail">${rail}</div>${altHtml}</div>`;
   };
   const dHtml = current.slice(0, shownD).map((x, k) => card(x, k)).join('');
   const tHtml = current.slice(nDirect, nDirect + shownT).map((x, k) => card(x, nDirect + k)).join('');
