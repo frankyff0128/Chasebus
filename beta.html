@@ -239,7 +239,7 @@ body{font-family:"Noto Sans HK","Noto Sans CJK HK","Noto Sans TC",system-ui,sans
 </div>
 <div id="envWarn" class="banner" hidden style="position:fixed;z-index:1300;left:12px;right:12px;top:70px"></div>
 <button type="button" class="fab" id="btnSet" aria-label="設定">⚙</button>
-<div class="brand">追巴士<span class="ver">v17.3</span></div>
+<div class="brand">追巴士<span class="ver">v17.4</span></div>
 <button type="button" class="fab" id="locate" aria-label="回到目前位置">◎</button>
 
 <div id="homeBox">
@@ -300,7 +300,7 @@ body{font-family:"Noto Sans HK","Noto Sans CJK HK","Noto Sans TC",system-ui,sans
 const KMB = 'https://data.etabus.gov.hk/v1/transport/kmb';
 const CTB = 'https://rt.data.gov.hk/v2/transport/citybus';
 const WALK_M_PER_MIN = 75, DETOUR = 1.25, RIDE_SEC_PER_STOP = 90;
-const WAIT_EST = 360;          // 粗略篩選時，每次上車假設等 4 分鐘（只用來排先後，最後結果全部用實時資料）
+const WAIT_EST = 360, WAIT_TR_EST = 210; // 粗略篩選時，首程假設等 6 分鐘，轉乘假設等 3.5 分鐘（最後結果全部用實時資料）
 const TRANSFER_BUF_MS = 2 * 60000; // 轉乘安全空隙：2 分鐘（只用於轉乘班次，首程不用） // 轉乘空隙：下車步行到轉乘站後，最少要多 3 分鐘才有下一班車
 const CTB_GAP = 3;             // 城巴：追蹤同一班車時，每隔幾個站查一次到站時間
 const DWELL_SEC = 20, BUS_MPS = 6; // 粗略篩選時的行車速度（約每小時 21.6 公里，含停站）
@@ -320,7 +320,7 @@ const PED = 'https://mapapi.hkmapservice.gov.hk/PedRoute/NAServer/route/';
 const pedCache = new Map(), pedPath = new Map(); let pedMode = null, pedFails = 0, pedOk = 0;
 const DEBUG = /beta|debug/i.test(location.pathname) || /[?&]debug=1/.test(location.search);   // 只有創作者的測試網址才顯示資料測試與除錯檢查
 /* 參數：全部集中在這裏，方便測試時調整 */
-const SPEED = { rO: 400, rD: 700, trMin: 5, maxRides: 3, directN: 40, directKeys: 160, firstKeys: 100, chosenKeys: 300, extraPlans: 80, extraKeys: 500, suppKeys: 500, suppSpots: 999, originStops: 25, etaMs: 8000, phaseMs: 6000, walkMs: 2500, refineN: 12, beam: 150, merge: 1, spec: 0, budgetMs: 6000, hubs: 1, nocache: 0, sched: 1, op: 1, nightSlack: 30, opHorizon: 75, shiftN: 12, shiftKeys: 120 };
+const SPEED = { rO: 400, rD: 700, trMin: 5, maxRides: 3, directN: 40, directKeys: 160, firstKeys: 100, chosenKeys: 300, extraPlans: 80, extraKeys: 500, suppKeys: 500, suppSpots: 999, originStops: 25, etaMs: 8000, phaseMs: 6000, walkMs: 2500, refineN: 16, beam: 150, merge: 1, spec: 0, budgetMs: 6000, hubs: 1, nocache: 0, sched: 1, op: 1, nightSlack: 30, opHorizon: 75, shiftN: 12, shiftKeys: 120, waitSaveMin: 5, waitSaveSlack: 5, ctbSampleMax: 4, tr2Share: 0.3 };
 { const q = new URLSearchParams(location.search); for (const k of Object.keys(SPEED)) if (q.has(k) && isFinite(+q.get(k))) SPEED[k] = +q.get(k); }   // 測試用：網址後面加 ?rides=… 之類可以覆蓋（例如 ?maxRides=3&merge=0）
 const pedKey = (a, b) => a.lat.toFixed(5) + ',' + a.lng.toFixed(5) + '|' + b.lat.toFixed(5) + ',' + b.lng.toFixed(5);
 function realMin(a, b, fbM, transfer) {
@@ -534,7 +534,7 @@ function raptor(net, oNear, maxRides, transferM) {
           if (arr < bus[s]) { bus[s] = arr; par[s] = { ri, i: bi, j }; }
         }
         if (prev[s] < INF) {
-          const cand = prev[s] + WAIT_EST;
+          const cand = prev[s] + (k === 1 ? WAIT_EST : WAIT_TR_EST);
           if (bi < 0 || cand < bt + (cum[j] - cum[bi])) { bi = j; bt = cand; }
         }
       }
@@ -628,7 +628,7 @@ function twoLegPlans(net, oNear, dNear, trM) {
           if (!ba || !ba[k]) continue;
           const r2 = net.routes[ri2];
           if (r2.route === r1.route) continue;
-          const est = oWalk + (r1.cum[j] - r1.cum[bi]) + walkTr(d) * 60 + 2 * WAIT_EST + ba[k].v;
+          const est = oWalk + (r1.cum[j] - r1.cum[bi]) + walkTr(d) * 60 + WAIT_EST + WAIT_TR_EST + ba[k].v;
           const key = ri1 + '>' + ri2, old = out.get(key);
           if (!old || est < old.est)
             out.set(key, { legs: [{ r: r1, i: bi, j }, { r: r2, i: k, j: ba[k].m }], dO: bd, dD: dNear.get(r2.stops[ba[k].m]), est });
@@ -667,7 +667,8 @@ function boardKey(L) {
 function legKeys(L) {
   const r = L.r;
   if (isKmb(r)) return ['k|' + r.route + '|' + r.st];
-  return sampleIdx(L.i, L.j, CTB_GAP).map(p => 'c|' + r.stopsByCo.ctb[r.pos[p]] + '|' + r.route);
+  const g = Math.max(CTB_GAP, Math.ceil((L.j - L.i) / Math.max(1, SPEED.ctbSampleMax - 1)));
+  return sampleIdx(L.i, L.j, g).map(p => 'c|' + r.stopsByCo.ctb[r.pos[p]] + '|' + r.route);
 }
 function planKeys(plan) {
   const ks = [];
@@ -703,9 +704,14 @@ function etaAtRaw(r, p, store) {
 function etaAt(r, p, store) {
   const l = etaAtRaw(r, p, store);
   if (l === null || (l && l.length) || !SPEED.sched) return l;      // 有預報，或根本沒查過：照舊
+  if (!store.sched) store.sched = new Map();                           // 只存於今次搜尋嘅臨時記憶體，搜尋完即釋放
+  const sk = r.id + '|' + p;
+  if (store.sched.has(sk)) return store.sched.get(sk);
   const sl = schedList(r, p, Date.now());                              // 查過但沒有預報：用時間表推算
-  if (sl && sl.length) { schedUsed++; return sl; }
-  return l;
+  const res = (sl && sl.length) ? sl : l;
+  store.sched.set(sk, res);
+  if (sl && sl.length) schedUsed++;
+  return res;
 }
 /* 跟著同一班車（九巴）：已知它在第 i 站的時間 t0，用各站的到站預報找出它之後每個站的到達時間。
    官方資料沒有車輛編號，所以靠「時間先後」配對：下一站的時間必須晚於上一站，
@@ -818,10 +824,11 @@ function chaseSearch(nt, store, ctx, oNear, dNear, maxRides, transferM) {
   const { now } = ctx, nb = neighborsOf(nt, transferM);
   // 只有已經查到班次的路線才可能轉乘：先標記有這類路線經過的站，其他站不必處理
   const boardable = new Uint8Array(nt.slist.length);
-  for (const r of nt.routes) {
+  nt.routes.forEach((r, ri) => {
+    if (nt.inactive && nt.inactive[ri]) return;
     if (isKmb(r)) { if (store.get('k|' + r.route + '|' + r.st)) for (const x of r.sIdx) boardable[x] = 1; }
     else for (let p = 0; p < r.stops.length; p++) if (store.get('c|' + r.stopsByCo.ctb[r.pos[p]] + '|' + r.route)) boardable[r.sIdx[p]] = 1;
-  }
+  });
   const dDest = new Map(), bestAt = new Map();
   for (const [id, d] of dNear) { const k = nt.sidx.get(id); if (k !== undefined) dDest.set(k, d); }
   let front = new Map();
@@ -840,11 +847,12 @@ function chaseSearch(nt, store, ctx, oNear, dNear, maxRides, transferM) {
     };
     for (const [sx, lab] of front) {
       for (const [ri, pi] of nt.routesAt[sx]) {
+        if (nt.inactive && nt.inactive[ri]) continue;
         const r = nt.routes[ri];
         if (lab.legs.some(l => l.r.route === r.route)) continue;
         const list = etaAt(r, pi, store);
         if (!list || !list.length) continue;
-        const pb = pickBus(list, lab.t + (k > 1 ? TRANSFER_BUF_MS : 0), false);
+        const pb = pickBus(list, lab.t + (k > 1 ? TRANSFER_BUF_MS : 0), k > 1);
         if (!pb) continue;
         const last = r.stops.length - 1, times = rideTimes(r, pi, last, pb.pick.t, store);
         for (let j = pi + 1; j <= last; j++) {
@@ -1454,10 +1462,10 @@ function onType(which) {
 let dbgPlans = []; let walkLog = []; let lastKeys = 0; let tmLog = []; let chaseInfo = ''; let directReport = []; let current = []; let nDirect = 0, shownD = 0, shownT = 0; let selectedIdx = -1; let searchState = null;
 const LEG_COLORS = ['#0aa58a', '#2f7de1', '#8b5cf6', '#e8890c'];
 
-async function pool(items, n, fn, onDone) {
+async function pool(items, n, fn, onDone, stop) {
   let i = 0;
   await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => {
-    while (i < items.length) { const k = items[i++]; await fn(k); if (onDone) onDone(); }
+    while (i < items.length && !(stop && stop())) { const k = items[i++]; await fn(k); if (onDone) onDone(); }
   }));
 }
 async function fetchEta(key, store) {
@@ -1523,30 +1531,37 @@ async function runSearch(boost) {
     const store = new Map(), fetched = new Set();
     const getKeys = async (keys, label) => {
       const todo = [...new Set(keys)].filter(k => !fetched.has(k));
-      todo.forEach(k => fetched.add(k)); lastKeys = todo.length;
-      let done = 0;
-      await Promise.race([pool(todo, 12, k => fetchEta(k, store), () => { done++; if (done % 5 === 0) setStatus(`${label}（${done}／${todo.length}）`); }), new Promise(r => setTimeout(r, SPEED.phaseMs))]);
+      lastKeys = todo.length;
+      if (!todo.length) return;
+      let done = 0, timedOut = false;
+      await Promise.race([
+        pool(todo, 12, async k => { if (timedOut) return; fetched.add(k); await fetchEta(k, store); }, () => { done++; if (done % 5 === 0) setStatus(`${label}（${done}／${todo.length}）`); }, () => timedOut),
+        new Promise(r => setTimeout(() => { timedOut = true; r(); }, SPEED.phaseMs))
+      ]);
       store.flow = null;
     };
-    // 第二步：先查直達路線的實時到站並顯示（直達置頂）；同時查各轉乘方案第一程的到站時間
+    // 第二步：先查直達路線的實時到站並顯示（直達置頂）；同時查各轉乘方案第一程的到站時間（預留部分名額給轉 2 次車方案）
     const k1 = new Set();
     for (const p of direct) { const ks = planKeys(p); if (k1.size + ks.length <= SPEED.directKeys) ks.forEach(k => k1.add(k)); }
-    const firstKeys = new Set();
+    const firstKeys = new Set(), tr2Quota1 = Math.round(SPEED.firstKeys * SPEED.tr2Share);
+    for (const p of others) { if (firstKeys.size >= tr2Quota1) break; if (p.legs.length >= 3) firstKeys.add(boardKey(p.legs[0])); }
     for (const p of others) { if (firstKeys.size >= SPEED.firstKeys) break; firstKeys.add(boardKey(p.legs[0])); }
     setStatus(`找到 ${direct.length} 條直達路線和 ${others.length} 個轉乘方案，正在查實時到站…`);
     const specKeys = new Set(); if (SPEED.spec > 0) for (const p of others.slice(0, SPEED.spec)) planKeys(p).forEach(k => specKeys.add(k));   // 預先同時查最有希望的轉乘方案
     await getKeys([...k1, ...firstKeys, ...specKeys], '查詢直達及第一程的實時到站'); tm('查第一批班次（' + lastKeys + ' 項）');
-    try { // 查過班次、但所有站都沒有預報、也沒有時間表可以推算的路線，大概停駛了：這次搜索不再考慮，名額留給有服務的路線
-      const dead = new Set();
+    try { // 只對九巴全線查過但所有站都沒有預報、也沒有時間表推算的路線標為停駛（城巴逐站查不誤殺；夜間前後保留 N 字頭通宵線）
+      const dead = new Set(), hrNow = new Date().getHours(), lateNight = hrNow >= 22 || hrNow < 6;
       nt.routes.forEach((r, ri) => {
-        if (nt.inactive[ri]) return;
-        let fetchedAny = false, hasAny = false;
-        if (isKmb(r)) { fetchedAny = !!store.get('k|' + r.route + '|' + r.st); for (let p = 0; fetchedAny && !hasAny && p < r.stops.length; p++) { const l = etaAt(r, p, store); if (l && l.length) hasAny = true; } }
-        else for (let p = 0; p < r.stops.length; p++) { if (store.get('c|' + r.stopsByCo.ctb[r.pos[p]] + '|' + r.route)) { fetchedAny = true; const l = etaAt(r, p, store); if (l && l.length) { hasAny = true; break; } } }
-        if (fetchedAny && !hasAny) { nt.inactive[ri] = 1; dead.add(r); }
+        if (nt.inactive[ri] || !isKmb(r)) return;
+        if (lateNight && /^N/i.test(r.route)) return;
+        const fetchedAny = !!store.get('k|' + r.route + '|' + r.st);
+        if (!fetchedAny) return;
+        let hasAny = false;
+        for (let p = 0; !hasAny && p < r.stops.length; p++) { const l = etaAt(r, p, store); if (l && l.length) hasAny = true; }
+        if (!hasAny) { nt.inactive[ri] = 1; dead.add(r); }
       });
       if (dead.size) others = others.filter(p => p.legs.every(l => !dead.has(l.r)));
-      tm('查過班次但完全沒有預報的路線 ' + dead.size + ' 條，這次略過');
+      tm('查過班次但完全沒有預報的九巴路線 ' + dead.size + ' 條，這次略過');
     } catch (e) { /* 忽略 */ }
     const near = (m, n) => [...m.entries()].sort((a, b) => a[1] - b[1]).slice(0, n).map(([id]) => nt.stops.get(id));
     tm('（略過步行查詢，初篩用直線估算）');
@@ -1578,38 +1593,48 @@ async function runSearch(boost) {
             避免在轉乘站乾等很久），再比首程候車時間，最後比總時間。 */
       const w1 = x => Math.round(x.ev.legs[0].wait / 60000);
       const pen = x => x.ev.legs.reduce((a, l) => { const w = Math.max(0, l.wait / 60000); return a + w + w * w / 20; }, 0);
-      /* 去除重複：同一組路線（例如都是 101 轉 N118），只是上車站或下車站不同，只保留總時間最短的一個（相同則候車扣分少者） */
+      const trWalk = x => x.ev.legs.slice(0, -1).reduce((a, l) => a + (l.walkAfter || 0), 0);
+      /* 去除重複：同一組路線（例如都是 8P 轉 116），只保留總時間最短的一個；總時間相同時優先保留轉乘步行較少者（如原站轉車），再看候車扣分 */
       const sigOf = x => x.plan.legs.map(l => l.r.id).join('>');
       const dedupe = arr => {
         const m = new Map();
-        for (const x of arr) { const k = sigOf(x), c = m.get(k); if (!c || rnd(x.ev) < rnd(c.ev) || (rnd(x.ev) === rnd(c.ev) && pen(x) < pen(c))) m.set(k, x); }
+        for (const x of arr) {
+          const k = sigOf(x), c = m.get(k);
+          if (!c || rnd(x.ev) < rnd(c.ev) || (rnd(x.ev) === rnd(c.ev) && (trWalk(x) < trWalk(c) || (trWalk(x) === trWalk(c) && pen(x) < pen(c))))) m.set(k, x);
+        }
         arr.splice(0, arr.length, ...m.values());
       };
       dedupe(D); dedupe(T);
       const tolOf = base => Math.min(3, Math.max(1, Math.round(base * 0.05)));
       const smartSort = arr => {
-        arr.sort((a, b) => rnd(a.ev) - rnd(b.ev) || a.ev.transfers - b.ev.transfers || a.ev.waitTotal - b.ev.waitTotal);
+        arr.sort((a, b) => rnd(a.ev) - rnd(b.ev) || pen(a) - pen(b) || a.ev.transfers - b.ev.transfers);
         const out = [];
         let i = 0;
         while (i < arr.length) {
           const base = rnd(arr[i].ev), tol = tolOf(base);
           let j = i; while (j < arr.length && rnd(arr[j].ev) <= base + tol) j++;
-          out.push(...arr.slice(i, j).sort((a, b) => a.ev.transfers - b.ev.transfers || pen(a) - pen(b) || w1(a) - w1(b) || rnd(a.ev) - rnd(b.ev)));
+          out.push(...arr.slice(i, j).sort((a, b) => pen(a) - pen(b) || w1(a) - w1(b) || a.ev.transfers - b.ev.transfers || rnd(a.ev) - rnd(b.ev)));
           i = j;
         }
         arr.splice(0, arr.length, ...out);
       };
       const bestD = D.length ? Math.min(...D.map(x => rnd(x.ev))) : null;
       const fastestD = D.find(x => rnd(x.ev) === bestD);
+      const bestDWait = fastestD ? Math.round(fastestD.ev.waitTotal / 60000) : null;
       smartSort(D);
-      const T2 = T.filter(x => bestD === null || rnd(x.ev) < bestD);
+      const waitSavedOf = x => bestDWait === null ? 0 : bestDWait - Math.round(x.ev.waitTotal / 60000);
+      const T2 = T.filter(x => {
+        if (bestD === null) return true;
+        const dt = rnd(x.ev) - bestD;
+        return dt < 0 || (dt <= SPEED.waitSaveSlack && waitSavedOf(x) >= SPEED.waitSaveMin);
+      });
       if (T2.length) { const mT = Math.min(...T2.map(x => rnd(x.ev))), hn = new Date(), night = hn.getHours() < 5 || (hn.getHours() === 5 && hn.getMinutes() < 30); T2.splice(0, T2.length, ...T2.filter(x => rnd(x.ev) <= mT + (night ? SPEED.nightSlack : 15))); } // 比最快的轉乘方案慢超過 15 分鐘就不顯示
       smartSort(T2);
       { // 合併：轉乘次數相同、最後一程是同一班車（同一路線同一上車站）的方案併成一張卡片，其餘路線列在「也可乘」，並顯示各自的候車時間
         const gm = new Map(), grouped = [];
         for (const x of T2) {
           const L = x.plan.legs[x.plan.legs.length - 1], k = x.ev.transfers + '|' + x.plan.legs.map(q => q.r.stops[q.i] + '>' + q.r.stops[q.j]).join('|') + '|' + L.r.id;
-          const reps = gm.get(k) || [], g = reps.find(q => rnd(x.ev) - rnd(q.ev) <= 5);
+          const reps = gm.get(k) || [], g = reps.find(q => Math.abs(rnd(x.ev) - rnd(q.ev)) <= 5);
           if (g) { if (g.alts.length < 4) g.alts.push(x); } else { x.alts = []; reps.push(x); gm.set(k, reps); grouped.push(x); }
         }
         T2.splice(0, T2.length, ...grouped);
@@ -1617,7 +1642,11 @@ async function runSearch(boost) {
       dbgPlans = T2.slice(0, 10).map(x => { const L = x.plan.legs[x.plan.legs.length - 1], st = nt.stops.get(L.r.stops[L.j]); return x.ev.legs.map(l => l.r.route).join('→') + '：最後下車站「' + st.name + '」距終點約 ' + Math.round(x.plan.dD) + ' 米'; });
       drops.slower = T.length - T2.length;
       D.forEach(x => { x.tag = x === fastestD ? '最快直達' : ''; });
-      T2.forEach(x => { x.tag = bestD === null ? '' : '轉' + x.ev.transfers + '次車快' + (bestD - rnd(x.ev)) + '分鐘'; });
+      T2.forEach(x => {
+        if (bestD === null) { x.tag = ''; return; }
+        const dt = rnd(x.ev) - bestD, ws = waitSavedOf(x);
+        x.tag = dt < 0 ? ('轉' + x.ev.transfers + '次車快' + (-dt) + '分鐘') : (dt === 0 ? ('同時間少等' + ws + '分鐘') : ('少等' + ws + '分鐘（慢' + dt + '分）'));
+      });
       current = D.concat(T2); nDirect = D.length;
       shownD = Math.min(D.length, 5); shownT = Math.min(T2.length, 10); selectedIdx = -1;
       searchState = { now, net: nt };
@@ -1637,25 +1666,39 @@ async function runSearch(boost) {
     };
     if (!others.length || maxRides < 2) { show(true); return; }
     show(false);
-    // 第三步：用第一程真實的上車時間重新排序轉乘方案，再查它們後面各程的到站資料
+    // 第三步：用第一程真實的上車時間重新排序轉乘方案；城巴改為先查上車站，確認有車才補查沿途站，並預留部分名額給轉 2 次車方案
     const cand = [];
     for (const p of others) {
       const arr = etaAt(p.legs[0].r, p.legs[0].i, store);
       if (!arr) continue;
-      const pick = arr.find(x => x.t >= now + (walkTr(p.dO) || 1) * 60000);
+      const pick = arr.find(x => x.t >= now + walkTr(p.dO) * 60000);
       if (!pick) continue;
       cand.push({ p, est2: p.est - WAIT_EST - walkMin(p.dO) * 60 + (pick.t - now) / 1000 });
     }
     cand.sort((a, b) => a.est2 - b.est2);
-    const chosen = [], keySet2 = new Set();
-    for (const { p } of cand) {
-      const ks = planKeys(p).filter(k => !fetched.has(k));
-      const extra = ks.filter(k => !keySet2.has(k)).length;
-      if (keySet2.size + extra > SPEED.chosenKeys) continue;
-      ks.forEach(k => keySet2.add(k)); chosen.push(p);
+    const chosen = [], chosenSet = new Set(), keySet2a = new Set();
+    const pickBoard = (list, limit) => {
+      for (const { p } of list) {
+        if (chosenSet.has(p)) continue;
+        const ks = p.legs.map(boardKey).filter(k => !fetched.has(k));
+        const extra = ks.filter(k => !keySet2a.has(k)).length;
+        if (keySet2a.size + extra > limit) continue;
+        ks.forEach(k => keySet2a.add(k)); chosenSet.add(p); chosen.push(p);
+      }
+    };
+    const boardBudget = Math.round(SPEED.chosenKeys * 0.65);
+    pickBoard(cand.filter(x => x.p.legs.length >= 3), Math.round(boardBudget * SPEED.tr2Share));
+    pickBoard(cand, boardBudget);
+    await getKeys([...keySet2a], `查詢轉乘上車站的實時到站（共 ${chosen.length} 個方案）`); tm('查轉乘上車站班次（' + lastKeys + ' 項）');
+    const ctbMidBudget = Math.max(40, SPEED.chosenKeys - keySet2a.size);
+    const keySet2b = new Set();
+    for (const p of chosen) {
+      if (p.legs.some(l => { const a = etaAt(l.r, l.i, store); return !a || !a.length; })) continue;
+      const ks = planKeys(p).filter(k => !fetched.has(k) && !keySet2b.has(k));
+      if (keySet2b.size + ks.length > ctbMidBudget) continue;
+      ks.forEach(k => keySet2b.add(k));
     }
-    await getKeys([...keySet2], `查詢轉乘方案的實時到站（共 ${chosen.length} 個方案）`); tm('查轉乘後段班次（' + lastKeys + ' 項）');
-    tm('查步行距離（二）');
+    if (keySet2b.size) { await getKeys([...keySet2b], '補查城巴沿途站到站時間'); tm('查城巴沿途站班次（' + lastKeys + ' 項）'); }
     for (const p of chosen) { const ev = evalPlan(p, ctx); if (ev.drop) note(ev); else T.push({ plan: p, ev }); }
     try { // 逐步搜索：補上舊算法沒列出的組合；轉乘站候車超過 5 分鐘時，補查該站（及 80 米內的站）到終點的班次，再搜索一次
       const have = new Set(T.map(x => planKey(x.plan)));
@@ -1731,8 +1774,14 @@ async function runSearch(boost) {
       chaseInfo = `逐步搜索：找到 ${r1[0]} 個到達終點的組合，其中 ${r1[1]} 個舊算法沒有列出，新增 ${r1[2]} 個方案；轉乘站候車超過 5 分鐘的有 ${spots.size} 個，補查到終點的班次 ${todoN} 項，再新增 ${r2[2]} 個方案`;
       }
     } catch (e) { chaseInfo = '逐步搜索出錯：' + e.message; }
-    try { // 轉乘點微調：把轉乘點沿前一程巴士往後移 1 至 3 站，第二程巴士在那個站 100 米內有站的話，也評估一次（例如多坐一站就不用走路）
-      const top = [...T].sort((a, b) => rnd(a.ev) - rnd(b.ev)).slice(0, SPEED.shiftN);
+    try { // 轉乘點微調：對前 shiftN 組不同路線組合，把轉乘點沿前一程巴士往後移 1 至 3 站，第二程在 100 米內有站就多評估一次（例如多坐一站原站轉車）
+      const seenSig = new Set(), top = [];
+      for (const x of [...T].sort((a, b) => rnd(a.ev) - rnd(b.ev))) {
+        const s = x.plan.legs.map(l => l.r.id).join('>');
+        if (seenSig.has(s)) continue;
+        seenSig.add(s); top.push(x);
+        if (top.length >= SPEED.shiftN) break;
+      }
       const haveAll = new Set(T.map(x => planKey(x.plan))), vars = [];
       for (const x of top) {
         const Ls = x.plan.legs;
@@ -1755,7 +1804,30 @@ async function runSearch(boost) {
       for (const p of vs) { const ev = evalPlan(p, ctx); if (!ev.drop) T.push({ plan: p, ev }); }
       tm('轉乘點微調（' + vs.length + ' 個變體，查詢 ' + lastKeys + ' 項）');
     } catch (e) { /* 微調失敗就維持原方案 */ }
-    try { // 規則 A：中途轉車必須比「留在同一班車直接坐到終點附近」快至少 4 分鐘；規則 B：每多轉一次車，要比較少轉車的最好方案快至少 3 分鐘
+    { // 精算：先對最有希望的方案查真實步行距離並重算，之後才行規則 A／B，避免誤殺實際步行更短的轉乘方案
+      const topD = [...D].sort((a, b) => rnd(a.ev) - rnd(b.ev)).slice(0, 3);
+      const topT = [...T].sort((a, b) => rnd(a.ev) - rnd(b.ev)).slice(0, SPEED.refineN);
+      const top = topD.concat(topT);
+      const pr = [], sg = (L, k) => nt.stops.get(L.r.stops[k]);
+      for (const x of top) { const Ls = x.plan.legs;
+        pr.push([pts.o, sg(Ls[0], Ls[0].i)]);
+        for (let n = 0; n < Ls.length - 1; n++) pr.push([sg(Ls[n], Ls[n].j), sg(Ls[n + 1], Ls[n + 1].i)]);
+        pr.push([sg(Ls[Ls.length - 1], Ls[Ls.length - 1].j), pts.d]); }
+      await prefetchWalk(pr, '查詢最有希望方案的步行距離');
+      for (const x of top) {
+        const L0 = x.plan.legs[0];
+        const ev = (x.plan.legs.length === 1 && isKmb(L0.r) && store.has(boardKey(L0))) ? evalDirectKmb(L0.r, oNear, dNear, ctx) : evalPlan(x.plan, ctx);
+        if (!ev.drop) x.ev = ev;
+      }
+      tm('精算步行距離（' + top.length + ' 個方案）');
+      walkLog = top.slice(0, 8).map(x => {
+        const Ls = x.plan.legs, segs = [['起點→上車站', pts.o, sg(Ls[0], Ls[0].i)]];
+        for (let n = 0; n < Ls.length - 1; n++) segs.push(['轉乘', sg(Ls[n], Ls[n].j), sg(Ls[n + 1], Ls[n + 1].i)]);
+        segs.push(['下車站→終點', sg(Ls[Ls.length - 1], Ls[Ls.length - 1].j), pts.d]);
+        return Ls.map(l => l.r.route).join('→') + '（' + rnd(x.ev) + ' 分鐘）：' + segs.map(([nm, a, b]) => { const m = pedCache.get(pedKey(a, b)); return nm + ' ' + (m !== undefined ? '真實 ' + Math.round(m) + ' 米' : '估算 ' + Math.round(hav(a.lat, a.lng, b.lat, b.lng)) + ' 米(直線)'); }).join('；');
+      });
+    }
+    try { // 規則 A：中途轉車必須比「留在同一班車直接坐到終點附近」快至少 4 分鐘；規則 B：每多轉一次車，要比較少轉車的最好方案快至少 3 分鐘（已用真實步行重算）
       const GAIN_STAY = 4, GAIN_MORE = 3, nBefore = T.length, stayCache = new Map();
       const stayBest = (plan, k) => {
         const L = plan.legs[k], key = plan.legs.slice(0, k).map(q => q.r.id + ':' + q.i + '-' + q.j).join('|') + '|' + L.r.id + ':' + L.i;
@@ -1793,27 +1865,6 @@ async function runSearch(boost) {
       }
       chaseInfo += `；規則過濾：轉車前 ${nBefore} 個方案，之後 ${T.length} 個`;
     } catch (e) { chaseInfo += '；轉車規則出錯：' + e.message; }
-    { // 精算：只對最有希望的方案（直達 3 個、轉乘 refineN 個）查真實步行距離，再重新計算它們
-      const top = [...D].sort((a, b) => rnd(a.ev) - rnd(b.ev)).slice(0, 3).concat([...T].sort((a, b) => rnd(a.ev) - rnd(b.ev)).slice(0, SPEED.refineN));
-      const pr = [], sg = (L, k) => nt.stops.get(L.r.stops[k]);
-      for (const x of top) { const Ls = x.plan.legs;
-        pr.push([pts.o, sg(Ls[0], Ls[0].i)]);
-        for (let n = 0; n < Ls.length - 1; n++) pr.push([sg(Ls[n], Ls[n].j), sg(Ls[n + 1], Ls[n + 1].i)]);
-        pr.push([sg(Ls[Ls.length - 1], Ls[Ls.length - 1].j), pts.d]); }
-      await prefetchWalk(pr, '查詢最有希望方案的步行距離');
-      for (const x of top) {
-        const L0 = x.plan.legs[0];
-        const ev = (x.plan.legs.length === 1 && isKmb(L0.r) && store.has(boardKey(L0))) ? evalDirectKmb(L0.r, oNear, dNear, ctx) : evalPlan(x.plan, ctx);
-        if (!ev.drop) x.ev = ev;
-      }
-      tm('精算步行距離（' + top.length + ' 個方案）');
-      walkLog = top.slice(0, 8).map(x => {
-        const Ls = x.plan.legs, segs = [['起點→上車站', pts.o, sg(Ls[0], Ls[0].i)]];
-        for (let n = 0; n < Ls.length - 1; n++) segs.push(['轉乘', sg(Ls[n], Ls[n].j), sg(Ls[n + 1], Ls[n + 1].i)]);
-        segs.push(['下車站→終點', sg(Ls[Ls.length - 1], Ls[Ls.length - 1].j), pts.d]);
-        return Ls.map(l => l.r.route).join('→') + '（' + rnd(x.ev) + ' 分鐘）：' + segs.map(([nm, a, b]) => { const m = pedCache.get(pedKey(a, b)); return nm + ' ' + (m !== undefined ? '真實 ' + Math.round(m) + ' 米' : '估算 ' + Math.round(hav(a.lat, a.lng, b.lat, b.lng)) + ' 米(直線)'); }).join('；');
-      });
-    }
     if (traceName) {   // 追蹤某條路線為什麼找得到或找不到（網址加 ?trace=N8）
       const nm = traceName.toUpperCase(), Lg = [], has = p => p.legs.some(l => l.r.route.toUpperCase() === nm), hm = m => Math.floor((m % 1440) / 60) + ':' + String(m % 60).padStart(2, '0');
       const rs = nt.routes.filter(r => r.route.toUpperCase() === nm);
