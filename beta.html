@@ -288,7 +288,7 @@ body{font-family:"Noto Sans HK","Noto Sans CJK HK","Noto Sans TC",system-ui,sans
 </div>
 <div id="envWarn" class="banner" hidden style="position:fixed;z-index:1300;left:12px;right:12px;top:70px"></div>
 <button type="button" class="fab" id="btnSet" aria-label="設定">⚙</button>
-<div class="brand">追巴士<span class="ver">v17.5</span></div>
+<div class="brand">追巴士<span class="ver">v17.6</span></div>
 <button type="button" class="fab" id="locate" aria-label="回到目前位置">◎</button>
 
 <div id="homeBox">
@@ -501,6 +501,14 @@ function buildNet(db) {
       id: r.id, route: r.route, co: cos, main, stopsByCo: r.stops, bound: r.bound, st: r.st,
       orig: r.orig, dest: r.dest, stops: ids, pos, cum, sIdx: ids.map(x => sidx.get(x))
     });
+  }
+  const byNum = new Map();
+  for (const r of routes) {
+    const a = stops.get(r.stops[0]), z = stops.get(r.stops[r.stops.length - 1]);
+    const list = byNum.get(r.route) || [];
+    const hit = list.find(x => hav(a.lat, a.lng, x.a.lat, x.a.lng) < 500 && hav(z.lat, z.lng, x.z.lat, x.z.lng) < 500);
+    if (hit) r.canon = hit.canon;
+    else { r.canon = r.route + '#' + list.length; list.push({ a, z, canon: r.canon }); byNum.set(r.route, list); }
   }
   const routesAt = slist.map(() => []);
   routes.forEach((r, ri) => r.sIdx.forEach((sx, k) => routesAt[sx].push([ri, k])));
@@ -1645,7 +1653,7 @@ async function runSearch(boost) {
       const pen = x => x.ev.legs.reduce((a, l) => { const w = Math.max(0, l.wait / 60000); return a + w + w * w / 20; }, 0);
       const trWalk = x => x.ev.legs.slice(0, -1).reduce((a, l) => a + (l.walkAfter || 0), 0);
       /* 去除重複：同一組路線（例如都是 8P 轉 116），只保留總時間最短的一個；總時間相同時優先保留轉乘步行較少者（如原站轉車），再看候車扣分 */
-      const sigOf = x => x.plan.legs.map(l => l.r.route).join('>');
+      const sigOf = x => x.plan.legs.map(l => l.r.canon || l.r.id).join('>');
       const dedupe = arr => {
         const m = new Map();
         for (const x of arr) {
@@ -1683,7 +1691,7 @@ async function runSearch(boost) {
       { // 合併：轉乘次數相同、最後一程是同一班車（同一路線同一上車站）的方案併成一張卡片，其餘路線列在「也可乘」，並顯示各自的候車時間
         const gm = new Map(), grouped = [];
         for (const x of T2) {
-          const L = x.plan.legs[x.plan.legs.length - 1], k = x.ev.transfers + '|' + x.plan.legs.map(q => q.r.stops[q.i] + '>' + q.r.stops[q.j]).join('|') + '|' + L.r.route;
+          const L = x.plan.legs[x.plan.legs.length - 1], k = x.ev.transfers + '|' + x.plan.legs.map(q => q.r.stops[q.i] + '>' + q.r.stops[q.j]).join('|') + '|' + (L.r.canon || L.r.id);
           const reps = gm.get(k) || [], g = reps.find(q => Math.abs(rnd(x.ev) - rnd(q.ev)) <= 5);
           if (g) { if (g.alts.length < 4) g.alts.push(x); } else { x.alts = []; reps.push(x); gm.set(k, reps); grouped.push(x); }
         }
@@ -1827,7 +1835,7 @@ async function runSearch(boost) {
     try { // 轉乘點微調：對前 shiftN 組不同路線組合，把轉乘點沿前一程巴士往後移 1 至 3 站，第二程在 100 米內有站就多評估一次（例如多坐一站原站轉車）
       const seenSig = new Set(), top = [];
       for (const x of [...T].sort((a, b) => rnd(a.ev) - rnd(b.ev))) {
-        const s = x.plan.legs.map(l => l.r.route).join('>');
+        const s = x.plan.legs.map(l => l.r.canon || l.r.id).join('>');
         if (seenSig.has(s)) continue;
         seenSig.add(s); top.push(x);
         if (top.length >= SPEED.shiftN) break;
@@ -1906,12 +1914,24 @@ async function runSearch(boost) {
         }
         T.length = 0; T.push(...keep, ...adds);
       }
-      let bestLess = Infinity;
+      const walkAll = x => (x.ev.walkO || 0) + x.ev.legs.reduce((a, l) => a + (l.walkAfter || 0), 0);
+      let bestLess = Infinity, bestLessWalk = Infinity;
       const maxN = Math.max(0, ...T.map(x => x.ev.transfers));
       for (let n = 1; n <= maxN; n++) {
         let g = T.filter(x => x.ev.transfers === n);
-        if (n >= 2 && bestLess < Infinity) { const out = new Set(g.filter(x => rnd(x.ev) > bestLess - GAIN_MORE)); T.splice(0, T.length, ...T.filter(x => !out.has(x))); g = g.filter(x => !out.has(x)); }
-        if (g.length) bestLess = Math.min(bestLess, ...g.map(x => rnd(x.ev)));
+        if (n >= 2 && bestLess < Infinity) {
+          const out = new Set(g.filter(x => {
+            const t = rnd(x.ev);
+            if (t <= bestLess - GAIN_MORE) return false;
+            if (t <= bestLess + 2 && walkAll(x) <= bestLessWalk - 8) return false; // 慳至少 8 分鐘行路且總時間相若（慢不超過 2 分），保留
+            return true;
+          }));
+          T.splice(0, T.length, ...T.filter(x => !out.has(x))); g = g.filter(x => !out.has(x));
+        }
+        for (const x of g) {
+          const t = rnd(x.ev), w = walkAll(x);
+          if (t < bestLess || (t === bestLess && w < bestLessWalk)) { bestLess = t; bestLessWalk = w; }
+        }
       }
       chaseInfo += `；規則過濾：轉車前 ${nBefore} 個方案，之後 ${T.length} 個`;
     } catch (e) { chaseInfo += '；轉車規則出錯：' + e.message; }
@@ -2066,9 +2086,14 @@ function routeWindows(r) {
   r._wm = mk; r._wv = res;
   return res;
 }
-/* 這條路線在 nowMin 分鐘（當日 0 時起計）前後有沒有服務：現在服務中，或 horizon 分鐘內即將開出。查不到資料就當作有服務 */
+/* 這條路線在 nowMin 分鐘（當日 0 時起計）前後有沒有服務：現在服務中，或 horizon 分鐘內即將開出。
+   查不到班次時段資料時，日間照常當作有服務；但凌晨 01:00–05:15 只保留 N 字頭通宵線，避免無資料的日間特別線（如 382、106P、608P）在靜態篩選霸位 */
 function routeActive(r, nowMin, horizon) {
-  const q = routeWindows(r); if (!q) return true;
+  const q = routeWindows(r);
+  if (!q) {
+    if (nowMin >= 60 && nowMin <= 315) return /^N/i.test(r.route);
+    return true;
+  }
   for (const [, s0, e0] of q) for (const off of [-1440, 0, 1440]) if (s0 + off <= nowMin + horizon && e0 + off >= nowMin - 10) return true;
   return false;
 }
