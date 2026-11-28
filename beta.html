@@ -278,6 +278,135 @@ body{font-family:"Noto Sans HK","Noto Sans CJK HK","Noto Sans TC",system-ui,sans
 .rc-alt-legs{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
 .rc-alt-row .rt{min-width:34px;padding:1px 6px;font-size:11.5px;border-radius:6px}
 .rc-alt-t{font-size:12px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* ===== v18.0 極簡原生深灰設計（Apple Maps / Uber 質感） ===== */
+:root{
+  --bg:#111317; --card:rgba(18,20,25,.94); --card2:#1a1d24; --fg:#f3f5f8; --muted:#8e96a3;
+  --line:rgba(255,255,255,.08); --soft:rgba(255,255,255,.06); --accent:#f3f5f8; --accent-fg:#111317;
+  --jade:#0d9488; --cobalt:#2563eb; --coral:#e5484d;
+  color-scheme:dark;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang HK","Noto Sans HK",system-ui,sans-serif;font-size:14px;background:#111317;color:var(--fg)}
+
+/* 頂部極簡浮動控制：細巧不佔位 */
+.fab{width:40px;height:40px;border-radius:20px;background:rgba(18,20,25,.9);border:1px solid rgba(255,255,255,.1);color:#f3f5f8;box-shadow:0 4px 14px rgba(0,0,0,.32);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);transition:transform .12s ease,background .15s ease}
+.fab:active{transform:scale(.93);background:rgba(32,36,44,.96)}
+.fab svg{width:18px;height:18px;display:block}
+#btnSet{left:12px;top:max(12px,env(safe-area-inset-top))}
+.brand{right:12px;top:max(12px,env(safe-area-inset-top));padding:6px 13px;border-radius:999px;background:rgba(18,20,25,.9);border:1px solid rgba(255,255,255,.1);color:#f3f5f8;font-size:15px;font-weight:600;letter-spacing:.08em;text-shadow:none;box-shadow:0 4px 14px rgba(0,0,0,.28);align-items:baseline;gap:4px}
+.brand .ver{font-size:10px;font-weight:500;color:var(--muted);margin:0;letter-spacing:0}
+
+/* 右下角定位／全屏控制 */
+#locate{right:12px;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 206px);z-index:1250}
+#mapDock{position:fixed;right:12px;z-index:2600;display:flex;flex-direction:column;background:rgba(18,20,25,.92);border:1px solid rgba(255,255,255,.1);border-radius:20px;box-shadow:0 6px 20px rgba(0,0,0,.38);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);overflow:hidden}
+#mapDock button{width:40px;height:40px;border:0;background:transparent;color:#f3f5f8;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
+#mapDock button:active{background:rgba(255,255,255,.1)}
+#mapDock button svg{width:18px;height:18px;display:block}
+#mapDock .dock-div{height:1px;background:rgba(255,255,255,.1);margin:0 8px}
+body[data-view="detail"] #mapDock{top:calc(50% - 96px);bottom:auto}
+body[data-view="map"] #mapDock{bottom:max(20px,env(safe-area-inset-bottom));top:auto}
+body[data-view="map"] #locate,body[data-view="detail"] #locate{display:none!important}
+body.typing #locate,body.typing .brand,body.typing #btnSet{opacity:0;pointer-events:none}
+
+/* 主頁底部極簡抽屜（平時貼底留空大片地圖；輸入時自動上移至可見區頂部，避免鍵盤遮擋） */
+#homeBox{
+  position:fixed;z-index:1200;left:0;right:0;top:auto!important;bottom:0;max-width:520px;margin:0 auto;
+  background:rgba(17,19,23,.96);border:1px solid rgba(255,255,255,.08);border-bottom:0;
+  border-radius:22px 22px 0 0;padding:8px 14px max(12px,env(safe-area-inset-bottom));
+  box-shadow:0 -8px 28px rgba(0,0,0,.42);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  max-height:calc(var(--vh,100vh) - 16px);overflow:auto;transition:border-radius .18s ease
+}
+#homeBox:not(.open) .more{display:block}
+#homeBox.typing{
+  top:calc(var(--vvt,0px) + max(8px,env(safe-area-inset-top)))!important;
+  bottom:auto;left:10px;right:10px;border-radius:18px;border:1px solid rgba(255,255,255,.12);
+  padding:10px 12px 12px;max-height:calc(var(--vh,100vh) - max(16px,env(safe-area-inset-top)) - 10px);
+  box-shadow:0 12px 34px rgba(0,0,0,.55)
+}
+#homeBox .grab{width:34px;height:4px;border-radius:2px;background:rgba(255,255,255,.16);margin:0 auto 8px}
+#homeBox.typing .grab{display:none}
+.od-card{position:relative;background:#1a1d24;border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:2px 4px;margin-bottom:8px}
+.od-row{display:flex;align-items:center;gap:6px;padding:2px 4px}
+.od-row + .od-row{border-top:1px solid rgba(255,255,255,.06)}
+.od-dot{width:8px;height:8px;border-radius:50%;flex:0 0 auto;margin:0 4px}
+.od-dot.o{background:#10b981;box-shadow:0 0 0 3px rgba(16,185,129,.18)}
+.od-dot.d{background:#f3f5f8;border-radius:2px;box-shadow:0 0 0 3px rgba(243,245,248,.12)}
+.od-row .inp{flex:1 1 0;min-width:0}
+#homeBox input[type=text]{
+  background:transparent;border:0;border-radius:8px;padding:7px 28px 7px 2px;
+  font-size:16px;line-height:1.3;color:#f3f5f8;box-shadow:none
+}
+#homeBox input[type=text]::placeholder{color:#7c8594}
+#homeBox input[type=text]:focus{outline:none;box-shadow:none}
+#homeBox .inp .x{width:28px;height:28px;right:0;font-size:17px;color:#7c8594}
+.ico-btn{width:32px;height:32px;border-radius:10px;border:0;background:transparent;color:#9aa3b2;display:inline-flex;align-items:center;justify-content:center;padding:0;flex:0 0 auto;cursor:pointer}
+.ico-btn:active{background:rgba(255,255,255,.08);color:#f3f5f8}
+.ico-btn svg{width:16px;height:16px;display:block}
+.act-row{display:flex;align-items:center;gap:7px}
+.chip-btn{display:inline-flex;align-items:center;gap:5px;height:38px;padding:0 12px;border-radius:12px;border:1px solid rgba(255,255,255,.09);background:#1a1d24;color:#d6dce6;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;flex:0 0 auto}
+.chip-btn:active{background:#252a34}
+.chip-btn svg{width:15px;height:15px;display:block;color:#a7b0be}
+.chip-btn.has-home svg{color:#10b981}
+#go{flex:1;height:38px;padding:0 14px;border-radius:12px;background:#f3f5f8;color:#111317;border:0;font-size:14px;font-weight:700;letter-spacing:.04em;cursor:pointer}
+#go:disabled{opacity:.35}
+#go:active:not(:disabled){background:#d8dde6}
+#homeBox .sugg{margin:6px 0 8px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:#161920;max-height:34vh;overflow:auto}
+#homeBox .sugg li button{padding:9px 11px;font-size:14px;background:transparent;color:#f3f5f8;border-bottom:1px solid rgba(255,255,255,.06)}
+#homeBox .sugg li button:active{background:rgba(255,255,255,.07)}
+#homeBox.typing .act-row{margin-top:4px}
+
+/* 頂部行程摘要列（純文字＋返回箭咀，不要巴士圖案） */
+#sum{
+  position:fixed;z-index:2700;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+  max-width:88%;display:inline-flex;align-items:center;gap:6px;padding:7px 14px 7px 10px;
+  border-radius:999px;background:rgba(18,20,25,.92);border:1px solid rgba(255,255,255,.1);
+  color:#f3f5f8;font-size:13px;font-weight:500;letter-spacing:.01em;box-shadow:0 4px 16px rgba(0,0,0,.35)
+}
+#sum.pulse{animation:pulseb18 1.4s ease infinite}
+@keyframes pulseb18{0%,100%{border-color:rgba(255,255,255,.1)}50%{border-color:rgba(255,255,255,.45)}}
+#sum svg{width:15px;height:15px;flex:0 0 auto;color:#9aa3b2}
+#sum span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* 結果面板與卡片：極簡深灰、更緊湊節省畫面空間 */
+#sheet{background:#111317}
+#sheet.half{top:52%;border-radius:20px 20px 0 0;border-top:1px solid rgba(255,255,255,.08)}
+#sheetHead{padding-top:max(52px,calc(env(safe-area-inset-top) + 46px));padding-bottom:6px}
+#sheet.half #sheetHead{padding-top:8px}
+#results{padding:4px 12px max(24px,env(safe-area-inset-bottom))}
+.grp{font-size:11px;font-weight:600;letter-spacing:.14em;padding:3px 10px;border-radius:999px;margin:10px 2px 7px}
+.grp.g-d{background:rgba(16,185,129,.14);color:#6ee7b7;border:1px solid rgba(16,185,129,.28)}
+.grp.g-t{background:rgba(59,130,246,.14);color:#93c5fd;border:1px solid rgba(59,130,246,.28)}
+.res{background:#181b22;border:1px solid rgba(255,255,255,.07);border-radius:16px;padding:11px 13px;margin-bottom:8px;box-shadow:none}
+.res[aria-selected="true"]{border-color:rgba(243,245,248,.48);background:#1e222b;box-shadow:0 4px 16px rgba(0,0,0,.3)}
+.rc-head{padding-bottom:8px;margin-bottom:8px;border-bottom:1px solid rgba(255,255,255,.06)}
+.rc-time b{font-size:25px;font-weight:700}
+.rc-time small{font-size:12px}
+.rc-eta{padding:3px 9px;border-radius:8px;font-size:13.5px}
+.rc-meta{font-size:11px}
+.rc-rail{gap:6px}
+.rc-leg{gap:8px}
+.res .rt{min-width:40px;padding:2px 7px;border-radius:6px;font-size:12px}
+.rc-s1{font-size:13.5px}
+.rc-s2{font-size:12px}
+.rc-cnt{font-size:11px;padding:1px 6px}
+.rc-tr{margin:0 0 0 16px;padding:3px 8px;border-left:2px solid rgba(255,255,255,.22);font-size:12px}
+.rc-walk{font-size:11.5px}
+
+/* 地圖上落車／轉乘／起終點極簡標記 */
+.mpin{display:inline-flex;align-items:center;gap:3px;padding:3px 7px;border-radius:999px;font-size:11px;font-weight:700;line-height:1.1;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.35);border:1.5px solid #fff}
+.mpin svg{width:11px;height:11px;display:block;flex:0 0 auto}
+.mpin.u{background:#181b22;color:#f3f5f8}
+.mpin.x{background:#ffffff;color:#111317;border-color:#181b22}
+.mpin.o{width:14px;height:14px;padding:0;border-radius:50%;background:#10b981;border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.mpin.d{width:18px;height:18px;padding:0;border-radius:50%;background:#e5484d;border:2.5px solid #fff;box-shadow:0 2px 8px rgba(229,72,77,.45);display:flex;align-items:center;justify-content:center}
+.mpin.d::after{content:"";width:5px;height:5px;border-radius:50%;background:#fff}
+
+/* 設定、查巴士與屋企設定浮層統一極簡深灰 */
+#settings,#routePanel,#homeModal{background:rgba(18,20,25,.97);border:1px solid rgba(255,255,255,.1);border-radius:18px;box-shadow:0 12px 34px rgba(0,0,0,.55)}
+#homeModal{position:fixed;z-index:3600;left:12px;right:12px;top:max(58px,calc(env(safe-area-inset-top) + 46px));max-width:440px;margin:0 auto;max-height:calc(var(--vh,100vh) - 86px);overflow:auto;padding:14px}
+#homeModal input{flex:1;min-width:0;background:#1a1d24;border:1px solid rgba(255,255,255,.1);color:#f3f5f8;border-radius:12px;padding:9px 12px;font-size:16px}
+#peek{background:rgba(18,20,25,.92);border:1px solid rgba(255,255,255,.1);color:#d6dce6;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 196px);width:auto;padding:6px 14px;font-size:12px}
+#peek .grab{display:none}
 </style>
 </head>
 <body data-view="home">
@@ -287,21 +416,34 @@ body{font-family:"Noto Sans HK","Noto Sans CJK HK","Noto Sans TC",system-ui,sans
   <div class="pickbar bottom" id="pickBottom" hidden><span id="pickLabel">請點一下地圖</span><button type="button" class="ok" id="pickOk" disabled>確定</button></div>
 </div>
 <div id="envWarn" class="banner" hidden style="position:fixed;z-index:1300;left:12px;right:12px;top:70px"></div>
-<button type="button" class="fab" id="btnSet" aria-label="設定">⚙</button>
-<div class="brand">追巴士<span class="ver">v17.6</span></div>
-<button type="button" class="fab" id="locate" aria-label="回到目前位置">◎</button>
+<button type="button" class="fab" id="btnSet" aria-label="設定"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+<div class="brand">追巴士<span class="ver">v18.0</span></div>
+<button type="button" class="fab" id="locate" aria-label="回到目前位置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="7" stroke-opacity=".35"/></svg></button>
 
-<div id="homeBox">
-  <div class="more">
-    <div class="hrow"><div class="inp"><input id="qO" type="text" value="目前位置" autocomplete="off" enterkeyhint="search" aria-label="起點"><button type="button" class="x" id="xO" aria-label="清除起點內容">×</button></div><button type="button" class="ib" id="gpsO" title="起點用目前位置" aria-label="起點用目前位置">◎</button><button type="button" class="b mapbtn" id="mapO">地圖選點</button></div>
-    <ul class="sugg" id="suO" hidden></ul>
+<div id="homeBox" class="open">
+  <div class="grab"></div>
+  <div class="od-card">
+    <div class="od-row">
+      <span class="od-dot o"></span>
+      <div class="inp"><input id="qO" type="text" value="目前位置" autocomplete="off" enterkeyhint="search" aria-label="起點"><button type="button" class="x" id="xO" aria-label="清除起點內容">×</button></div>
+      <button type="button" class="ico-btn" id="gpsO" title="起點用目前位置" aria-label="起點用目前位置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v3m0 12v3M3 12h3m12 0h3"/></svg></button>
+      <button type="button" class="ico-btn" id="mapO" title="地圖選起點" aria-label="地圖選起點"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.6-6-10a6 6 0 1 1 12 0c0 4.4-6 10-6 10z"/><circle cx="12" cy="11" r="2"/></svg></button>
+    </div>
+    <div class="od-row">
+      <span class="od-dot d"></span>
+      <div class="inp"><input id="qD" type="text" placeholder="想去邊？" autocomplete="off" enterkeyhint="search" aria-label="終點"><button type="button" class="x" id="xD" aria-label="清除終點內容" hidden>×</button></div>
+      <button type="button" class="ico-btn" id="swap" title="起終點互換" aria-label="起終點互換"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16V4m0 0L4 7m3-3 3 3M17 8v12m0 0 3-3m-3 3-3-3"/></svg></button>
+      <button type="button" class="ico-btn" id="mapD" title="地圖選終點" aria-label="地圖選終點"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.6-6-10a6 6 0 1 1 12 0c0 4.4-6 10-6 10z"/><circle cx="12" cy="11" r="2"/></svg></button>
+    </div>
   </div>
-  <div class="hrow"><div class="inp"><input id="qD" type="text" placeholder="今日想去邊？" autocomplete="off" enterkeyhint="search" aria-label="終點"><button type="button" class="x" id="xD" aria-label="清除終點內容" hidden>×</button></div><button type="button" class="b mapbtn" id="mapD">地圖選點</button></div>
+  <ul class="sugg" id="suO" hidden></ul>
   <ul class="sugg" id="suD" hidden></ul>
-  <div class="more">
-    <div class="hrow"><button type="button" class="ib" id="swap" title="起終點互換" aria-label="起終點互換">⇅</button><button type="button" class="primary" id="go" disabled style="flex:1">搵巴士</button><button type="button" class="b" id="goRoute" style="flex:0 0 auto">查巴士</button></div>
-    <div class="prog" id="prog" hidden><i></i></div>
+  <div class="act-row">
+    <button type="button" class="chip-btn" id="goHome" aria-label="屋企"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h5v-6h4v6h5V9.5"/></svg><span>屋企</span></button>
+    <button type="button" class="chip-btn" id="goRoute" aria-label="路線"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="9" rx="2"/><path d="M12 12v9M9 21h6M9 7.5h6"/></svg><span>路線</span></button>
+    <button type="button" class="primary" id="go" disabled>搵巴士</button>
   </div>
+  <div class="prog" id="prog" hidden><i></i></div>
 </div>
 
 <section id="sheet" hidden>
@@ -319,6 +461,7 @@ body{font-family:"Noto Sans HK","Noto Sans CJK HK","Noto Sans TC",system-ui,sans
 </div>
 <aside id="settings" hidden>
   <div class="sumrow"><b style="flex:1;font-size:16px">設定</b><button type="button" class="b" id="setClose" aria-label="關閉">✕</button></div>
+  <div class="setitem"><b>屋企地點</b><p class="hint" id="homeStat">未設定</p><div class="row" style="margin-top:6px"><button type="button" class="b" id="setHomeBtn" style="flex:1">設定／更改</button><button type="button" class="b" id="clrHomeBtn" hidden>清除</button></div></div>
   <div class="setitem"><button type="button" class="b" id="chkRoutes" style="width:100%">檢查路線資料</button><p class="hint" id="dbStat"></p></div>
   <div class="setitem"><b>關於追巴士</b><p class="hint">By Frankie</p></div>
   <div id="dbgBox" hidden>
@@ -335,7 +478,17 @@ body{font-family:"Noto Sans HK","Noto Sans CJK HK","Noto Sans TC",system-ui,sans
 </aside>
 
 <div id="etaBox" hidden><div class="sumrow"><b id="etaTitle" style="flex:1"></b><button type="button" class="b" id="etaRef" aria-label="刷新">↻</button><button type="button" class="b" id="etaClose" aria-label="關閉">✕</button></div><div id="etaBody"></div></div>
-<button type="button" class="fab" id="fsBtn" hidden aria-label="地圖全屏">⛶</button>
+<div id="homeModal" hidden>
+  <div class="sumrow"><b style="flex:1;font-size:15px">設定「屋企」地點</b><button type="button" class="b" id="hmClose" aria-label="關閉">✕</button></div>
+  <div class="hrow" style="margin-top:10px"><input id="hmQ" type="text" autocomplete="off" enterkeyhint="search" placeholder="輸入屋苑、大廈或巴士站名"><button type="button" class="b" id="hmGo">搵</button></div>
+  <ul class="sugg" id="hmSugg" hidden style="margin-top:8px"></ul>
+  <div class="row" style="margin-top:10px"><button type="button" class="b" id="hmMap" style="flex:1">喺地圖點選</button></div>
+</div>
+<div id="mapDock" hidden>
+  <button type="button" id="dockLoc" aria-label="回到目前位置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="7" stroke-opacity=".35"/></svg></button>
+  <div class="dock-div"></div>
+  <button type="button" id="fsBtn" aria-label="地圖全屏"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+</div>
 <div id="sum" hidden></div>
 <div id="navInfo" hidden></div>
 <div id="peek" hidden><div class="grab"></div>↑ 返回方案結果</div>
@@ -1244,7 +1397,14 @@ L.tileLayer(TILE_LABEL, { minZoom: 10, maxZoom: 20, bounds: HK_BOUNDS.pad(0.1), 
     }
   });
 }
-const pinIcon = (cls, txt) => L.divIcon({ className: '', html: `<div class="pin ${cls}">${txt}</div>`, iconSize: [26, 26], iconAnchor: [13, 13] });
+const PIN_SVG = {
+  u: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="12" rx="2"/><path d="M4 11h16M8 16v3m8-3v3"/></svg>',
+  x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10h10l-3-3M17 14H7l3 3"/></svg>'
+};
+const pinIcon = (cls, txt) => {
+  if (cls === 'o' || cls === 'd') return L.divIcon({ className: '', html: `<div class="mpin ${cls}"></div>`, iconSize: cls === 'd' ? [18, 18] : [14, 14], iconAnchor: cls === 'd' ? [9, 9] : [7, 7] });
+  return L.divIcon({ className: '', html: `<div class="mpin ${cls}">${PIN_SVG[cls] || ''}<span>${txt}</span></div>`, iconSize: [42, 22], iconAnchor: [21, 11] });
+};
 const stopLayer = L.layerGroup().addTo(map);
 const routeLayer = L.layerGroup().addTo(map);
 const pts = { o: null, d: null }; // {lat,lng,label,marker,gps}
@@ -1267,9 +1427,9 @@ function setView(v) {
   document.body.dataset.view = v;
   const sh = $('#sheet'); sh.hidden = v === 'home' || v === 'map'; sh.classList.toggle('half', v === 'detail');
   document.body.classList.toggle('inSheet', v !== 'home');
-  $('#fsBtn').hidden = !(v === 'detail' || v === 'map'); $('#sum').hidden = v === 'home';
+  $('#mapDock').hidden = !(v === 'detail' || v === 'map'); $('#sum').hidden = v === 'home';
   $('#peek').hidden = !(v === 'home' && current && current.length);
-  if (v === 'results' || v === 'detail') $('#sum').textContent = (pts.o ? pts.o.label : '目前位置') + ' → ' + (pts.d ? pts.d.label : '');
+  if (v === 'results' || v === 'detail') $('#sum').innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg><span>' + esc((pts.o ? pts.o.label : '目前位置') + ' → ' + (pts.d ? pts.d.label : '')) + '</span>';
   else if (v === 'home') openBox();
   setTimeout(() => map.invalidateSize(), 80);
   if (v === 'map') navStart();
@@ -1417,7 +1577,7 @@ function startPick(which) {
   pickMode = which; pickTmp = null;
   document.body.classList.add('picking');
   $('#pickTop').hidden = false; $('#pickBottom').hidden = false;
-  $('#pickMsg').textContent = '請在地圖上點一下，選擇' + (which === 'o' ? '起點' : '終點');
+  $('#pickMsg').textContent = '請在地圖上點一下，選擇' + (which === 'o' ? '起點' : which === 'home' ? '「屋企」位置' : '終點');
   $('#pickLabel').textContent = '還沒有選位置'; $('#pickOk').disabled = true;
   setTimeout(() => {
     map.invalidateSize();
@@ -1444,7 +1604,9 @@ $('#pickOk').onclick = () => {
   if (!pickMode || !pickTmp) return;
   const w = pickMode, p = pickTmp;
   endPick();
-  setPoint(w, p.lat, p.lng, '地圖上的位置 (' + p.lat.toFixed(5) + ', ' + p.lng.toFixed(5) + ')');
+  const lbl = '地圖上的位置 (' + p.lat.toFixed(5) + ', ' + p.lng.toFixed(5) + ')';
+  if (w === 'home') { saveHome({ lat: p.lat, lng: p.lng, label: lbl }); toast('已設定「屋企」地點'); return; }
+  setPoint(w, p.lat, p.lng, lbl);
 };
 $('#pickCancel').onclick = endPick;
 
@@ -1499,6 +1661,7 @@ async function doSearch(which) {
     const b = ev.target.closest('button'); if (!b) return;
     const x = list[+b.dataset.i];
     setPoint(which, x.lat, x.lng, x.label.replace(/^巴士站：/, ''));
+    $('#qO').blur(); $('#qD').blur(); setTyping(false);
     setStatus(pts.o && pts.d ? '可以搜索了。' : (pts.d ? '還需要設定起點。' : '還需要設定終點。'));
   };
   setStatus('請從清單選一個地點。');
@@ -1518,7 +1681,7 @@ function onType(which) {
 
 /* ---------- 搜索 ---------- */
 let dbgPlans = []; let walkLog = []; let lastKeys = 0; let tmLog = []; let chaseInfo = ''; let directReport = []; let current = []; let nDirect = 0, shownD = 0, shownT = 0; let selectedIdx = -1; let searchState = null;
-const LEG_COLORS = ['#0aa58a', '#2f7de1', '#8b5cf6', '#e8890c'];
+const LEG_COLORS = ['#0d9488', '#2563eb', '#ea580c', '#7c3aed'];
 
 async function pool(items, n, fn, onDone, stop) {
   let i = 0;
@@ -2485,14 +2648,19 @@ function ridAt(a, b) {
 }
 async function routeLegOfficial(leg, P, nt) {
   try {
-    const r = leg.r, idx = await loadRouteIndex(), seq = r.bound[r.co[0]] === 'I' ? 2 : 1;
+    const r = leg.r, idx = await loadRouteIndex(), seq = r.bound[r.co[0]] === 'I' ? 2 : 1, altSeq = seq === 1 ? 2 : 1;
     let m = routeMatch.get(r.id);
     if (m === undefined) {
-      const cands = idx.get(r.co[0] + '|' + r.route + '|' + seq) || []; let best = null;
-      for (const gid of cands.slice(0, 4)) {
+      // 同時比對官方方向 1 與 2，避免九巴／城巴的 O／I 與運輸署 ROUTE_SEQ 相反或循環線只有方向 1 而誤退回 TDAS
+      const cands = [...new Set([...(idx.get(r.co[0] + '|' + r.route + '|' + seq) || []), ...(idx.get(r.co[0] + '|' + r.route + '|' + altSeq) || [])])];
+      let best = null;
+      for (const gid of cands.slice(0, 6)) {
         const geo = await routeGeo(gid); if (!geo) continue;
         const dense = densify(geo, 30), mt = matchStops(nt, r, dense);
-        if (mt && (!best || mt.avg < best.avg)) best = { dense, pos: mt.pos, avg: mt.avg };
+        if (mt && (!best || mt.avg < best.avg)) {
+          best = { dense, pos: mt.pos, avg: mt.avg };
+          if (best.avg <= 45) break; // 已高度吻合，不必再查其他方向
+        }
       }
       m = best && best.avg <= 150 ? best : false; routeMatch.set(r.id, m);
     }
@@ -2593,7 +2761,7 @@ async function selectResult(idx) {
   const allPts = [[pts.o.lat, pts.o.lng], [pts.d.lat, pts.d.lng]];
   const walk = (a, b, col) => {
     const path = pedPath.get(pedKey(a, b));
-    L.polyline(path || [[a.lat, a.lng], [b.lat, b.lng]], { color: col, weight: path ? 4 : 3, opacity: path ? .95 : .4, dashArray: path ? '1 8' : '5 7', lineCap: 'round' }).addTo(routeLayer);   // 查到真實路線用深色點線，查不到的估算直線畫成淡色虛線
+    L.polyline(path || [[a.lat, a.lng], [b.lat, b.lng]], { color: '#181b22', weight: path ? 3.5 : 2.5, opacity: path ? .82 : .38, dashArray: path ? '1 7' : '4 6', lineCap: 'round' }).addTo(routeLayer);   // 查到真實路線用深色點線，查不到的估算直線畫成淡色虛線
     if (path) allPts.push(...path);
   };
   prev = pts.o;
@@ -2602,7 +2770,7 @@ async function selectResult(idx) {
     const col = LEG_COLORS[k % LEG_COLORS.length], [bs, as] = stopsOf(l);
     const seg = l.r.stops.slice(l.i, l.j + 1).map(id => { const x = nt.stops.get(id); return [x.lat, x.lng]; });
     legLines.push([L.polyline(seg, { color: '#fff', weight: 9, opacity: .95, lineCap: 'round' }).addTo(routeLayer), L.polyline(seg, { color: col, weight: 5, opacity: 1, lineCap: 'round' }).addTo(routeLayer)]); allPts.push(...seg);
-    seg.forEach(q => stopDots.push(L.circleMarker(q, { radius: 5, color: '#0d1620', weight: 2.5, fillColor: '#fff', fillOpacity: 1 }).addTo(routeLayer)));
+    seg.forEach(q => stopDots.push(L.circleMarker(q, { radius: 3.5, color: col, weight: 1.8, fillColor: '#fff', fillOpacity: 1 }).addTo(routeLayer)));
     walk(prev, bs, '#0d1620');
     L.marker([bs.lat, bs.lng], { icon: pinIcon(k === 0 ? 'u' : 'x', k === 0 ? '上' : '轉') }).addTo(routeLayer);
     prev = as;
@@ -2948,7 +3116,76 @@ function cmpStart() {
 $('#cmpTest').onclick = () => { if (cmpOn) cmpStop(); else cmpStart(); };
 $('#btnSet').onclick = () => { $('#settings').hidden = false; $('#settingsMask').hidden = false; $('#dbgBox').hidden = !DEBUG; $('#secStat').textContent = secStatus; };
 $('#chkRoutes').onclick = checkRoutes;
-$('#settingsMask').onclick = () => { cmpStop(); $('#settings').hidden = true; $('#routePanel').hidden = true; $('#settingsMask').hidden = true; };
+$('#settingsMask').onclick = () => { cmpStop(); $('#settings').hidden = true; $('#routePanel').hidden = true; $('#homeModal').hidden = true; $('#settingsMask').hidden = true; };
+$('#dockLoc').onclick = () => $('#locate').click();
+
+/* ---- 「屋企」預設目的地：存在手機 localStorage，設定後一鍵從目前位置直搜回家 ---- */
+const HOME_KEY = 'chasebus_home_v1';
+let savedHome = null;
+try { savedHome = JSON.parse(localStorage.getItem(HOME_KEY) || 'null'); } catch (e) { savedHome = null; }
+function syncHomeUi() {
+  const ok = !!(savedHome && isFinite(savedHome.lat) && isFinite(savedHome.lng));
+  $('#goHome').classList.toggle('has-home', ok);
+  $('#homeStat').textContent = ok ? savedHome.label : '未設定';
+  $('#clrHomeBtn').hidden = !ok;
+}
+function saveHome(h) {
+  savedHome = h;
+  try { if (h) localStorage.setItem(HOME_KEY, JSON.stringify(h)); else localStorage.removeItem(HOME_KEY); } catch (e) { /* 忽略 */ }
+  syncHomeUi();
+}
+function openHomeModal() {
+  $('#settings').hidden = true; $('#routePanel').hidden = true;
+  $('#homeModal').hidden = false; $('#settingsMask').hidden = false;
+  $('#hmSugg').hidden = true; $('#hmQ').value = '';
+  setTimeout(() => $('#hmQ').focus(), 80);
+}
+async function hmSearch() {
+  const q = $('#hmQ').value.trim(), ul = $('#hmSugg');
+  if (!q) return;
+  ul.innerHTML = '<li style="padding:9px 11px;color:var(--muted)">搜尋中…</li>'; ul.hidden = false;
+  const { list } = await geocode(q);
+  if (!list.length) { ul.innerHTML = '<li style="padding:9px 11px;color:var(--muted)">找不到相符地點，可改用「喺地圖點選」</li>'; return; }
+  ul.innerHTML = list.map((x, i) => `<li><button type="button" data-i="${i}">${esc(x.label)}<span class="src">${esc(x.src)}</span></button></li>`).join('');
+  ul.onclick = ev => {
+    const b = ev.target.closest('button'); if (!b) return;
+    const x = list[+b.dataset.i];
+    saveHome({ lat: x.lat, lng: x.lng, label: x.label.replace(/^巴士站：/, '') });
+    $('#homeModal').hidden = true; $('#settingsMask').hidden = true;
+    toast('已設定「屋企」：' + savedHome.label);
+  };
+}
+$('#goHome').onclick = () => {
+  if (!savedHome) { openHomeModal(); return; }
+  setPoint('d', savedHome.lat, savedHome.lng, savedHome.label);
+  if (!pts.o) $('#qO').value = '目前位置';
+  runSearch();
+};
+$('#setHomeBtn').onclick = openHomeModal;
+$('#clrHomeBtn').onclick = () => { saveHome(null); toast('已清除「屋企」地點'); };
+$('#hmClose').onclick = () => { $('#homeModal').hidden = true; $('#settingsMask').hidden = true; };
+$('#hmGo').onclick = hmSearch;
+$('#hmQ').addEventListener('keydown', e => { if (e.key === 'Enter') hmSearch(); });
+$('#hmMap').onclick = () => { $('#homeModal').hidden = true; $('#settingsMask').hidden = true; startPick('home'); };
+syncHomeUi();
+
+/* ---- 輸入地點時把搜尋區平滑上移至可見區頂部，避免手機鍵盤遮擋輸入框及建議清單 ---- */
+let typingBlurT = null;
+function setTyping(on) {
+  clearTimeout(typingBlurT);
+  if (on) { $('#homeBox').classList.add('typing'); document.body.classList.add('typing'); }
+  else typingBlurT = setTimeout(() => {
+    const ae = document.activeElement;
+    if (ae === $('#qO') || ae === $('#qD')) return;
+    if (!$('#suO').hidden || !$('#suD').hidden) return;
+    $('#homeBox').classList.remove('typing'); document.body.classList.remove('typing');
+  }, 140);
+}
+$('#qO').addEventListener('focus', () => setTyping(true));
+$('#qD').addEventListener('focus', () => setTyping(true));
+$('#qO').addEventListener('blur', () => setTyping(false));
+$('#qD').addEventListener('blur', () => setTyping(false));
+map.on('click', () => { if (!pickMode) { $('#qO').blur(); $('#qD').blur(); $('#suO').hidden = true; $('#suD').hidden = true; setTyping(false); } });
 $('#setClose').onclick = () => { cmpStop(); $('#settings').hidden = true; $('#settingsMask').hidden = true; };
 $('#locate').onclick = async () => {
   if (navMarker) { map.setView(navMarker.getLatLng(), Math.max(map.getZoom(), 16)); return; }
