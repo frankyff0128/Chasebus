@@ -413,6 +413,16 @@ body.typing #locate,body.typing .brand,body.typing #btnSet{opacity:0;pointer-eve
 .navpuck .navarrow{position:absolute;inset:0;transform-origin:50% 50%;transition:transform .16s linear}
 .navpuck .navcone{position:absolute;left:50%;top:0;transform:translateX(-50%);width:30px;height:24px;background:radial-gradient(ellipse at 50% 100%,rgba(37,99,235,.55) 0%,rgba(37,99,235,.18) 58%,rgba(37,99,235,0) 100%);clip-path:polygon(50% 100%,6% 0%,94% 0%)}
 .navpuck .navdot{position:relative;z-index:2;width:14px;height:14px;border-radius:50%;background:#2563eb;border:2.5px solid #fff;box-shadow:0 0 0 4px rgba(37,99,235,.22),0 2px 6px rgba(0,0,0,.35)}
+
+/* v18.3 輕量刷新掣、預計抵達時間及最近搜尋樣式 */
+#refEta{position:fixed;z-index:2700;top:max(10px,env(safe-area-inset-top));right:12px;width:34px;height:34px;border-radius:17px;border:1px solid rgba(255,255,255,.1);background:rgba(18,20,25,.92);color:#f3f5f8;display:flex;align-items:center;justify-content:center;padding:0;box-shadow:0 4px 14px rgba(0,0,0,.32);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);cursor:pointer}
+#refEta:active{transform:scale(.92)}
+#refEta.spin svg{animation:spin18 .7s linear infinite}
+@keyframes spin18{to{transform:rotate(360deg)}}
+#refEta svg{width:16px;height:16px;display:block}
+.rc-arr{font-size:11.5px;font-weight:500;color:var(--muted);margin-left:6px;font-variant-numeric:tabular-nums}
+.sugg .rec-h{padding:6px 11px 4px;font-size:11px;color:#7c8594;letter-spacing:.06em;border-bottom:1px solid rgba(255,255,255,.05);display:flex;justify-content:space-between;align-items:center}
+.sugg .rec-h button{border:0;background:transparent;color:#7c8594;font-size:11px;padding:0;cursor:pointer;width:auto}
 </style>
 </head>
 <body data-view="home">
@@ -423,7 +433,7 @@ body.typing #locate,body.typing .brand,body.typing #btnSet{opacity:0;pointer-eve
 </div>
 <div id="envWarn" class="banner" hidden style="position:fixed;z-index:1300;left:12px;right:12px;top:70px"></div>
 <button type="button" class="fab" id="btnSet" aria-label="設定"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
-<div class="brand">追巴士<span class="ver">v18.2</span></div>
+<div class="brand">追巴士<span class="ver">v18.3</span></div>
 <button type="button" class="fab" id="locate" aria-label="回到目前位置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="7" stroke-opacity=".35"/></svg></button>
 
 <div id="homeBox" class="open">
@@ -468,7 +478,7 @@ body.typing #locate,body.typing .brand,body.typing #btnSet{opacity:0;pointer-eve
 <aside id="settings" hidden>
   <div class="sumrow"><b style="flex:1;font-size:16px">設定</b><button type="button" class="b" id="setClose" aria-label="關閉">✕</button></div>
   <div class="setitem"><b>屋企地點</b><p class="hint" id="homeStat">未設定</p><div class="row" style="margin-top:6px"><button type="button" class="b" id="setHomeBtn" style="flex:1">設定／更改</button><button type="button" class="b" id="clrHomeBtn" hidden>清除</button></div></div>
-  <div class="setitem"><button type="button" class="b" id="chkRoutes" style="width:100%">檢查路線資料</button><p class="hint" id="dbStat"></p></div>
+  <div class="setitem"><div class="row"><button type="button" class="b" id="chkRoutes" style="flex:1">檢查路線資料</button><button type="button" class="b" id="reloadRoutes">重載全部</button></div><p class="hint" id="dbStat"></p></div>
   <div class="setitem"><b>關於追巴士</b><p class="hint">By Frankie</p></div>
   <div id="dbgBox" hidden>
     <div class="card"><b>測試專用（只有創作者網址顯示）</b><p class="hint" id="secStat"></p>
@@ -496,6 +506,7 @@ body.typing #locate,body.typing .brand,body.typing #btnSet{opacity:0;pointer-eve
   <button type="button" id="fsBtn" aria-label="地圖全屏"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
 </div>
 <div id="sum" hidden></div>
+<button type="button" id="refEta" hidden aria-label="刷新實時到站" title="刷新班次"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
 <div id="navInfo" hidden></div>
 <div id="peek" hidden><div class="grab"></div>↑ 返回方案結果</div>
 <div class="prog2" id="prog2" hidden><i></i></div>
@@ -571,13 +582,14 @@ async function prefetchWalk(pairs, label, force) {
     if (seen.has(k) || pedCache.has(k) || (!force && hav(a.lat, a.lng, b.lat, b.lng) < 30)) continue;
     seen.add(k); todo.push([a, b]);
   }
-  if (!todo.length) return;
-  let done = 0;
+  if (!todo.length) return 0;
+  let done = 0, timedOut = false;
   setStatus(label + '（0／' + todo.length + '）');
   await Promise.race([
-    pool(todo, 6, ([a, b]) => pedRoute(a, b), () => { done++; if (done % 10 === 0) setStatus(label + '（' + done + '／' + todo.length + '）'); }),
-    new Promise(r => setTimeout(r, SPEED.walkMs))
+    pool(todo, 6, async ([a, b]) => { if (timedOut) return; await pedRoute(a, b); }, () => { done++; if (done % 10 === 0) setStatus(label + '（' + done + '／' + todo.length + '）'); }, () => timedOut),
+    new Promise(r => setTimeout(() => { timedOut = true; r(); }, SPEED.walkMs))
   ]);
+  return done;
 }
 
 function nearStops(stops, lat, lng, r) {
@@ -600,12 +612,13 @@ function kmbDb(rj, sj, rsj) {
   }
   const rmap = new Map();
   for (const r of rj.data) {
-    if (String(r.service_type) !== '1') continue; // 只用主要班次，特別班次略過
-    rmap.set(r.route + '|' + r.bound, { id: 'kmb|' + r.route + '|' + r.bound, route: r.route, bound: r.bound, orig: r.orig_tc, dest: r.dest_tc, arr: [] });
+    const st = String(r.service_type || '1');
+    const rk = r.route + '|' + r.bound + '|' + st;
+    rmap.set(rk, { id: 'kmb|' + r.route + '|' + r.bound + (st === '1' ? '' : '|' + st), route: r.route, bound: r.bound, orig: r.orig_tc, dest: r.dest_tc, st, arr: [] });
   }
   for (const x of rsj.data) {
-    if (String(x.service_type) !== '1') continue;
-    const r = rmap.get(x.route + '|' + x.bound);
+    const st = String(x.service_type || '1');
+    const r = rmap.get(x.route + '|' + x.bound + '|' + st);
     const q = parseInt(x.seq, 10);
     if (r && q >= 1 && q <= 1000) r.arr[q - 1] = x.stop;
   }
@@ -613,7 +626,7 @@ function kmbDb(rj, sj, rsj) {
   for (const r of rmap.values()) {
     const a = Array.from(r.arr, x => x || ''); // 站序有缺口時用空字串佔位，保持站序位置正確
     if (a.length < 2) continue;
-    routes.push({ id: r.id, route: r.route, co: ['kmb'], stops: { kmb: a }, bound: { kmb: r.bound }, orig: r.orig, dest: r.dest, st: '1' });
+    routes.push({ id: r.id, route: r.route, co: ['kmb'], stops: { kmb: a }, bound: { kmb: r.bound }, orig: r.orig, dest: r.dest, st: r.st });
   }
   return { routes, stops };
 }
@@ -1142,7 +1155,9 @@ function evalPlan(plan, ctx) {
     const L = plan.legs[n], r = L.r;
     const arr = etaAt(r, L.i, store);
     if (!arr) return { drop: 'nodata', route: r.route };
-    const pk = pickBus(arr, t + (n > 0 ? TRANSFER_BUF_MS : 0), n > 0);
+    const schedOnly = arr.length > 0 && arr[0].src === 'sched';
+    const buf = n > 0 ? (TRANSFER_BUF_MS + (schedOnly ? 2 * 60000 : 0)) : 0; // 時間表推算轉乘多留 2 分鐘安全空隙
+    const pk = pickBus(arr, t + buf, n > 0);
     if (!pk) return { drop: 'nobus', route: r.route };
     const ride = rideArrive(L, pk.pick.t, store);
     const leg = mkLeg(r, L.i, L.j, pk.pick, pk.after, ride.t, pk.pick.t - t, now, ride.est, pk.synth);
@@ -1153,6 +1168,7 @@ function evalPlan(plan, ctx) {
       const nx = plan.legs[n + 1];
       const a = stops.get(r.stops[L.j]), b = stops.get(nx.r.stops[nx.i]);
       leg.walkAfter = realMin(a, b, hav(a.lat, a.lng, b.lat, b.lng), true);
+      if (leg.walkAfter > SPEED.trMin) return { drop: 'walk', route: r.route }; // 真實轉乘步行超過上限（5 分鐘）直接剔除
       t += leg.walkAfter * 60000;
     }
   }
@@ -1433,7 +1449,7 @@ function setView(v) {
   document.body.dataset.view = v;
   const sh = $('#sheet'); sh.hidden = v === 'home' || v === 'map'; sh.classList.toggle('half', v === 'detail');
   document.body.classList.toggle('inSheet', v !== 'home');
-  $('#mapDock').hidden = !(v === 'detail' || v === 'map'); $('#sum').hidden = v === 'home';
+  $('#mapDock').hidden = !(v === 'detail' || v === 'map'); $('#sum').hidden = v === 'home'; $('#refEta').hidden = !(v === 'results' || v === 'detail');
   $('#peek').hidden = !(v === 'home' && current && current.length);
   if (v === 'results' || v === 'detail') $('#sum').innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg><span>' + esc((pts.o ? pts.o.label : '目前位置') + ' → ' + (pts.d ? pts.d.label : '')) + '</span>';
   else if (v === 'home') openBox();
@@ -1788,7 +1804,7 @@ async function runSearch(boost) {
     tm('（略過步行查詢，初篩用直線估算）');
     const now = Date.now();
     const ctx = { now, store, stops: nt.stops, o: pts.o, d: pts.d };
-    const drops = { nodata: 0, nobus: 0, nochain: 0, slower: 0, est: 0 };
+    const drops = { nodata: 0, nobus: 0, nochain: 0, slower: 0, est: 0, walk: 0 };
     const strict = false;
     const D = [], T = [];
     const note = (ev) => { drops[ev.drop]++; };
@@ -1870,7 +1886,7 @@ async function runSearch(boost) {
       });
       current = D.concat(T2); nDirect = D.length;
       shownD = Math.min(D.length, 5); shownT = Math.min(T2.length, 10); selectedIdx = -1;
-      searchState = { now, net: nt };
+      searchState = { now, net: nt, store, oNear, dNear, showFn: show };
       renderResults(!final);
       if (final) setView('results');
       const dropped = drops.nodata + drops.nobus + drops.nochain;
@@ -1946,8 +1962,14 @@ async function runSearch(boost) {
             const re = /(海底隧道|紅隧|東隧|西隧|城門隧道|城隧|大老山|屯門公路|大欖|青沙|港珠澳).*(轉乘站|轉車站|收費廣場|口岸|總站)/;
             nt.hubIdx = []; nt.slist.forEach((id, i) => { const st = nt.stops.get(id); if (st && re.test(st.name)) nt.hubIdx.push(i); });
           }
+          const odDist = hav(pts.o.lat, pts.o.lng, pts.d.lat, pts.d.lng), maxDetour = odDist * 1.45 + 1500;
           const fetchedRoute = r => isKmb(r) ? !!store.get('k|' + r.route + '|' + r.st) : r.stops.some((_, p) => store.get('c|' + r.stopsByCo.ctb[r.pos[p]] + '|' + r.route));
-          for (const i of nt.hubIdx) if (!spots.has(i) && nt.routesAt[i].some(([ri]) => fetchedRoute(nt.routes[ri]))) { spots.add(i); hubN++; }
+          for (const i of nt.hubIdx) {
+            if (spots.has(i)) continue;
+            const hs = nt.stops.get(nt.slist[i]);
+            if (!hs || hav(pts.o.lat, pts.o.lng, hs.lat, hs.lng) + hav(hs.lat, hs.lng, pts.d.lat, pts.d.lng) > maxDetour) continue; // 只補查起終點順路走廊內的大型轉車站
+            if (nt.routesAt[i].some(([ri]) => fetchedRoute(nt.routes[ri]))) { spots.add(i); hubN++; }
+          }
         }
         const sk = [];
         for (const sx of [...spots].slice(0, SPEED.suppSpots)) for (const x of [sx, ...nb80[sx].map(([j]) => j)]) for (const [ri, k] of nt.routesAt[x]) {
@@ -2025,22 +2047,30 @@ async function runSearch(boost) {
       for (const p of vs) { const ev = evalPlan(p, ctx); if (!ev.drop) T.push({ plan: p, ev }); }
       tm('轉乘點微調（' + vs.length + ' 個變體，查詢 ' + lastKeys + ' 項）');
     } catch (e) { /* 微調失敗就維持原方案 */ }
-    { // 精算：先對最有希望的方案查真實步行距離並重算，之後才行規則 A／B，避免誤殺實際步行更短的轉乘方案
+    { // 精算：先按路線去重再抽方案，優先查轉乘段步行；重算後若真實轉乘步行超時（>5 分鐘）立即剔除
       const topD = [...D].sort((a, b) => rnd(a.ev) - rnd(b.ev)).slice(0, 3);
-      const topT = [...T].sort((a, b) => rnd(a.ev) - rnd(b.ev)).slice(0, SPEED.refineN);
+      const seenRef = new Set(), topT = [];
+      for (const x of [...T].sort((a, b) => rnd(a.ev) - rnd(b.ev))) {
+        const s = x.plan.legs.map(l => l.r.canon || l.r.id).join('>');
+        if (seenRef.has(s)) continue;
+        seenRef.add(s); topT.push(x);
+        if (topT.length >= SPEED.refineN) break;
+      }
       const top = topD.concat(topT);
-      const pr = [], sg = (L, k) => nt.stops.get(L.r.stops[k]);
+      const trPr = [], odPr = [], sg = (L, k) => nt.stops.get(L.r.stops[k]);
       for (const x of top) { const Ls = x.plan.legs;
-        pr.push([pts.o, sg(Ls[0], Ls[0].i)]);
-        for (let n = 0; n < Ls.length - 1; n++) pr.push([sg(Ls[n], Ls[n].j), sg(Ls[n + 1], Ls[n + 1].i)]);
-        pr.push([sg(Ls[Ls.length - 1], Ls[Ls.length - 1].j), pts.d]); }
-      await prefetchWalk(pr, '查詢最有希望方案的步行距離');
+        for (let n = 0; n < Ls.length - 1; n++) trPr.push([sg(Ls[n], Ls[n].j), sg(Ls[n + 1], Ls[n + 1].i)]);
+        odPr.push([pts.o, sg(Ls[0], Ls[0].i)], [sg(Ls[Ls.length - 1], Ls[Ls.length - 1].j), pts.d]); }
+      await prefetchWalk(trPr.concat(odPr), '查詢最有希望方案的步行距離');
+      const deadWalk = new Set();
       for (const x of top) {
         const L0 = x.plan.legs[0];
         const ev = (x.plan.legs.length === 1 && isKmb(L0.r) && store.has(boardKey(L0))) ? evalDirectKmb(L0.r, oNear, dNear, ctx) : evalPlan(x.plan, ctx);
-        if (!ev.drop) x.ev = ev;
+        if (ev.drop === 'walk') deadWalk.add(x);
+        else if (!ev.drop) x.ev = ev;
       }
-      tm('精算步行距離（' + top.length + ' 個方案）');
+      if (deadWalk.size) { for (let i = T.length - 1; i >= 0; i--) if (deadWalk.has(T[i])) T.splice(i, 1); }
+      tm('精算步行距離（' + top.length + ' 個方案，剔除步行超時 ' + deadWalk.size + ' 個）');
       walkLog = top.slice(0, 8).map(x => {
         const Ls = x.plan.legs, segs = [['起點→上車站', pts.o, sg(Ls[0], Ls[0].i)]];
         for (let n = 0; n < Ls.length - 1; n++) segs.push(['轉乘', sg(Ls[n], Ls[n].j), sg(Ls[n + 1], Ls[n + 1].i)]);
@@ -2120,6 +2150,7 @@ async function runSearch(boost) {
       Lg.push(`規則過濾後，轉乘名單含此路線 ${T.filter(x => has(x.plan)).length} 個、直達名單含此路線 ${D.filter(x => has(x.plan)).length} 個`);
       traceLog = Lg;
     }
+    if (pts.d) saveRecent(pts.d);
     tm('全部完成（時間表推算班次用了 ' + schedUsed + ' 次）');
     show(true);
     if (!boostRange && !D.length && !T.length) { toast('附近沒有合適的班次，擴大範圍再找一次…'); await runSearch(true); }
@@ -2310,7 +2341,7 @@ function renderResults(searching) {
     const meta = (first.next2Min != null ? `<span>下班 ${first.next2Min < 1 ? '即將' : first.next2Min + '分'}</span>` : '') + `<span class="rc-fare">${fareTxt(ev, plan)}</span>`;
     return `<div class="res" role="button" tabindex="0" data-idx="${idx}" aria-selected="${idx === selectedIdx}">
       <div class="rc-head">
-        <div class="rc-left"><div class="rc-time"><b>${mins}</b><small>分鐘</small></div>${badges ? `<div class="rc-badges">${badges}</div>` : ''}</div>
+        <div class="rc-left"><div class="rc-time"><b>${mins}</b><small>分鐘</small><span class="rc-arr">${hkTime(ev.tEnd)} 抵</span></div>${badges ? `<div class="rc-badges">${badges}</div>` : ''}</div>
         <div class="rc-right"><div class="rc-eta-row"><span class="rc-eta ${etaCls}">${etaTxt}</span></div><div class="rc-meta">${meta}</div></div>
       </div>
       <div class="rc-rail">${rail}</div>${altHtml}</div>`;
@@ -2818,8 +2849,20 @@ async function selectResult(idx) {
   const pairs = []; let prev = pts.o;
   ev.legs.forEach(l => { const [bs, as] = stopsOf(l); pairs.push([prev, bs]); prev = as; });
   pairs.push([prev, pts.d]);
-  await prefetchWalk(pairs, '查詢步行路線', true);
+  const fetchedWalk = await prefetchWalk(pairs, '查詢步行路線', true);
   if (selectedIdx !== idx) return;
+  if (fetchedWalk > 0 && searchState && searchState.store) {
+    const rCtx = { now: searchState.now, store: searchState.store, stops: nt.stops, o: pts.o, d: pts.d };
+    const L0 = item.plan.legs[0];
+    const nev = (item.plan.legs.length === 1 && isKmb(L0.r) && searchState.store.has(boardKey(L0)))
+      ? evalDirectKmb(L0.r, searchState.oNear, searchState.dNear, rCtx)
+      : evalPlan(item.plan, rCtx);
+    if (nev.drop === 'walk') toast('注意：實查轉乘步行超過 ' + SPEED.trMin + ' 分鐘，建議改選其他方案');
+    else if (nev.drop === 'nobus') toast('注意：計入真實步行後，可能趕唔上原定轉乘班次');
+    else if (!nev.drop && Math.round(nev.totalSec / 60) !== Math.round(item.ev.totalSec / 60)) {
+      item.ev = nev; renderResults(false);
+    }
+  }
   const allPts = [[pts.o.lat, pts.o.lng], [pts.d.lat, pts.d.lng]];
   const walk = (a, b, col) => {
     const path = pedPath.get(pedKey(a, b));
@@ -3237,6 +3280,80 @@ $('#hmGo').onclick = hmSearch;
 $('#hmQ').addEventListener('keydown', e => { if (e.key === 'Enter') hmSearch(); });
 $('#hmMap').onclick = () => { $('#homeModal').hidden = true; $('#settingsMask').hidden = true; startPick('home'); };
 syncHomeUi();
+
+/* ---- 設定頁「重載全部」：手動強制重新下載全港路線（含九巴特別班次及城巴最新站序） ---- */
+$('#reloadRoutes').onclick = async () => {
+  if (!confirm('確定重新下載全港九巴／龍運及城巴路線資料？（約需 1 至 3 分鐘）')) return;
+  const st = $('#dbStat'), btn = $('#reloadRoutes'); btn.disabled = true; st.textContent = '正在重新下載全港路線資料…';
+  try { dbPromise = null; await loadDb(true); st.textContent = '全港路線資料已重新下載完成'; }
+  catch (e) { st.textContent = '重新下載失敗：' + e.message; }
+  finally { btn.disabled = false; }
+};
+
+/* ---- 輕量刷新班次（#refEta）：只重查目前顯示中方案的實時到站（約 0.5–1 秒）＋每 30 秒本地倒數更新 ---- */
+async function refreshVisibleEtas() {
+  if (!current || !current.length || !searchState || !searchState.store) return;
+  const btn = $('#refEta'); btn.classList.add('spin'); btn.disabled = true;
+  try {
+    const nt = searchState.net, store = searchState.store;
+    const vis = current.slice(0, shownD).concat(current.slice(nDirect, nDirect + shownT)).slice(0, 12);
+    const ks = [...new Set(vis.flatMap(x => x.plan.legs.map(boardKey)))];
+    await pool(ks, 10, k => fetchEta(k, store));
+    store.flow = null; store.sched = null;
+    const now = Date.now(); searchState.now = now;
+    const rCtx = { now, store, stops: nt.stops, o: pts.o, d: pts.d };
+    for (const x of vis) {
+      const L0 = x.plan.legs[0];
+      const nev = (x.plan.legs.length === 1 && isKmb(L0.r) && store.has(boardKey(L0)))
+        ? evalDirectKmb(L0.r, searchState.oNear, searchState.dNear, rCtx)
+        : evalPlan(x.plan, rCtx);
+      if (!nev.drop) x.ev = nev;
+    }
+    renderResults(false);
+    toast('已刷新實時到站（' + hkTime(now) + '）');
+  } catch (e) { toast('刷新失敗，請稍後再試'); }
+  finally { btn.classList.remove('spin'); btn.disabled = false; }
+}
+$('#refEta').onclick = refreshVisibleEtas;
+setInterval(() => {
+  if (!current || !current.length || !searchState) return;
+  const v = document.body.dataset.view;
+  if (v !== 'results' && v !== 'detail') return;
+  const now = Date.now();
+  let changed = false;
+  for (const x of current) {
+    const f = x.ev && x.ev.legs && x.ev.legs[0];
+    if (!f || !f.board) continue;
+    const nm = Math.max(0, Math.round((f.board.t - now) / 60000));
+    if (nm !== f.nextMin) { f.nextMin = nm; changed = true; }
+  }
+  if (changed) renderResults(false);
+}, 30000);
+
+/* ---- 最近搜尋紀錄（最多 5 個終點，存於 localStorage，點開終點欄未打字時直接列出） ---- */
+const REC_KEY = 'chasebus_recent_v1';
+let recentList = [];
+try { recentList = JSON.parse(localStorage.getItem(REC_KEY) || '[]'); if (!Array.isArray(recentList)) recentList = []; } catch (e) { recentList = []; }
+function saveRecent(p) {
+  if (!p || !p.label || !isFinite(p.lat) || !isFinite(p.lng)) return;
+  recentList = [{ label: p.label, lat: p.lat, lng: p.lng }].concat(recentList.filter(x => x.label !== p.label)).slice(0, 5);
+  try { localStorage.setItem(REC_KEY, JSON.stringify(recentList)); } catch (e) { /* 忽略 */ }
+}
+function showRecentD() {
+  if ($('#qD').value.trim() || !recentList.length) return;
+  const ul = $('#suD');
+  ul.innerHTML = '<li class="rec-h"><span>最近搜尋</span><button type="button" id="clrRec">清除</button></li>' +
+    recentList.map((x, i) => `<li><button type="button" data-ri="${i}">${esc(x.label)}<span class="src">最近</span></button></li>`).join('');
+  ul.hidden = false;
+  ul.onclick = ev => {
+    if (ev.target.closest('#clrRec')) { recentList = []; try { localStorage.removeItem(REC_KEY); } catch (e) {} ul.hidden = true; return; }
+    const b = ev.target.closest('button[data-ri]'); if (!b) return;
+    const x = recentList[+b.dataset.ri]; if (!x) return;
+    setPoint('d', x.lat, x.lng, x.label);
+    $('#qD').blur(); setTyping(false);
+  };
+}
+$('#qD').addEventListener('focus', showRecentD);
 
 /* ---- 輸入地點時把搜尋區平滑上移至可見區頂部，避免手機鍵盤遮擋輸入框及建議清單 ---- */
 let typingBlurT = null;
