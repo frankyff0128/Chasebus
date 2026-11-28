@@ -423,7 +423,7 @@ body.typing #locate,body.typing .brand,body.typing #btnSet{opacity:0;pointer-eve
 </div>
 <div id="envWarn" class="banner" hidden style="position:fixed;z-index:1300;left:12px;right:12px;top:70px"></div>
 <button type="button" class="fab" id="btnSet" aria-label="設定"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
-<div class="brand">追巴士<span class="ver">v18.1</span></div>
+<div class="brand">追巴士<span class="ver">v18.2</span></div>
 <button type="button" class="fab" id="locate" aria-label="回到目前位置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="7" stroke-opacity=".35"/></svg></button>
 
 <div id="homeBox" class="open">
@@ -2598,62 +2598,85 @@ function loadRouteIndex() {
   rlPromise.catch(() => { rlPromise = null; });
   return rlPromise;
 }
-/* 把 MultiLineString 內亂序或倒轉的多段線按端點接順，避免跨區跳線或來回打結 */
-function stitchLines(lines) {
-  const parts = lines.filter(a => a && a.length >= 2).map(a => a.map(p => [p[1], p[0]]));
-  if (parts.length <= 1) return parts[0] || [];
-  const d2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2;
-  // 先把端點相距 30 米內的線段頭尾串接成連續長鏈
-  const chains = [];
-  const used = new Uint8Array(parts.length);
-  const TOL2 = (30 / 111320) ** 2;
-  for (let i = 0; i < parts.length; i++) {
-    if (used[i]) continue;
-    used[i] = 1;
-    let cur = parts[i].slice();
-    let grew = true;
-    while (grew) {
-      grew = false;
-      const head = cur[0], tail = cur[cur.length - 1];
-      let best = -1, mode = 0, bd = TOL2;
-      for (let j = 0; j < parts.length; j++) {
-        if (used[j]) continue;
-        const p = parts[j], ps = p[0], pe = p[p.length - 1];
-        const ds = [d2(tail, ps), d2(tail, pe), d2(head, pe), d2(head, ps)];
-        for (let m = 0; m < 4; m++) if (ds[m] < bd) { bd = ds[m]; best = j; mode = m; }
-      }
-      if (best >= 0) {
-        used[best] = 1; grew = true;
-        const p = parts[best];
-        if (mode === 0) cur.push(...p.slice(1));
-        else if (mode === 1) cur.push(...p.slice(0, -1).reverse());
-        else if (mode === 2) cur = p.slice(0, -1).concat(cur);
-        else cur = p.slice(1).reverse().concat(cur);
-      }
-    }
-    chains.push(cur);
-  }
-  if (chains.length === 1) return chains[0];
-  // 若仍有多條不連貫分支，保留最長的一條主線（避免把對向或支線硬駁上去造成畫面亂跳）
-  let bestC = chains[0], bestLen = 0;
-  for (const ch of chains) {
-    let len = 0;
-    for (let k = 1; k < ch.length; k++) len += hav(ch[k - 1][0], ch[k - 1][1], ch[k][0], ch[k][1]);
-    if (len > bestLen) { bestLen = len; bestC = ch; }
-  }
-  return bestC;
-}
-async function routeGeo(gid) {
+/* 取得官方巴士路線原始線段陣列（保留各支段，不硬駁成一條以免把雙向／支線拉成打結或跨區跳線） */
+async function routeGeoParts(gid) {
   if (routeGeoMem.has(gid)) return routeGeoMem.get(gid);
-  try { const c = await idbGet('rg2:' + gid); if (c && c.c) { routeGeoMem.set(gid, c.c); return c.c; } } catch (e) { /* 忽略 */ }
+  try { const c = await idbGet('rg3:' + gid); if (c && c.p) { routeGeoMem.set(gid, c.p); return c.p; } } catch (e) { /* 忽略 */ }
   const g = await getJSON(BUS_WFS + BUS_Q + '&resourceId=' + encodeURIComponent(gid), 30000, 1);
   const f = g.features && g.features[0]; if (!f || !f.geometry) return null;
-  const lines = f.geometry.type === 'MultiLineString' ? f.geometry.coordinates : [f.geometry.coordinates];
-  const coords = stitchLines(lines);
-  if (coords.length < 2) return null;
-  routeGeoMem.set(gid, coords);
-  try { await idbSet('rg2:' + gid, { t: Date.now(), c: coords }); } catch (e) { /* 存不了也沒關係 */ }
-  return coords;
+  const raw = f.geometry.type === 'MultiLineString' ? f.geometry.coordinates : [f.geometry.coordinates];
+  const parts = raw.filter(a => a && a.length >= 2).map(a => a.map(p => [p[1], p[0]]));
+  if (!parts.length) return null;
+  routeGeoMem.set(gid, parts);
+  try { await idbSet('rg3:' + gid, { t: Date.now(), p: parts }); } catch (e) { /* 忽略 */ }
+  return parts;
+}
+/* 把官方路線的多條線段建成局部路網圖，按站序逐段找「沿官方巴士線的最短路徑」：
+   即使官方圖層內含對向車道、支線或 8 字形迴圈（如 608 觀塘／鰂魚涌），都只會走真正經車站的那一條，不打結、不亂跳 */
+function traceOfficialParts(parts, P) {
+  if (!parts || !parts.length || P.length < 2) return null;
+  const denseParts = parts.map(a => densify(a, 35));
+  const nodes = [], adj = [], keyMap = new Map();
+  const nodeOf = (lat, lng) => {
+    const k = Math.round(lat * 2e4) + ',' + Math.round(lng * 2e4); // 約 5 米內共用交點
+    let id = keyMap.get(k);
+    if (id === undefined) { id = nodes.length; nodes.push([lat, lng]); adj.push([]); keyMap.set(k, id); }
+    return id;
+  };
+  for (const line of denseParts) {
+    let prev = nodeOf(line[0][0], line[0][1]);
+    for (let i = 1; i < line.length; i++) {
+      const cur = nodeOf(line[i][0], line[i][1]);
+      if (cur === prev) continue;
+      const w = hav(nodes[prev][0], nodes[prev][1], nodes[cur][0], nodes[cur][1]);
+      adj[prev].push([cur, w]); adj[cur].push([prev, w]);
+      prev = cur;
+    }
+  }
+  if (nodes.length < 2) return null;
+  const snap = p => {
+    let bi = -1, bd = Infinity;
+    for (let i = 0; i < nodes.length; i++) {
+      const d = hav(p.lat, p.lng, nodes[i][0], nodes[i][1]);
+      if (d < bd) { bd = d; bi = i; }
+    }
+    return { i: bi, d: bd };
+  };
+  const snaps = P.map(snap);
+  const avgSnap = snaps.reduce((a, x) => a + x.d, 0) / snaps.length;
+  if (avgSnap > 150) return null;
+  const shortest = (s, t, lim) => {
+    if (s === t) return { len: 0, path: [nodes[s]] };
+    const dist = new Float64Array(nodes.length).fill(Infinity);
+    const par = new Int32Array(nodes.length).fill(-1);
+    const h = new MinHeap();
+    dist[s] = 0; h.push(0, s);
+    while (h.size) {
+      const [c, u] = h.pop();
+      if (c > dist[u] || c > lim) continue;
+      if (u === t) break;
+      for (const [v, w] of adj[u]) {
+        const nc = c + w;
+        if (nc < dist[v] && nc <= lim) { dist[v] = nc; par[v] = u; h.push(nc, v); }
+      }
+    }
+    if (!isFinite(dist[t])) return null;
+    const path = [];
+    for (let u = t; u >= 0; u = par[u]) path.push(nodes[u]);
+    path.reverse();
+    return { len: dist[t], path };
+  };
+  const coords = [];
+  let okSegs = 0;
+  for (let k = 1; k < P.length; k++) {
+    const d = hav(P[k - 1].lat, P[k - 1].lng, P[k].lat, P[k].lng);
+    const lim = Math.max(800, 2.4 * d + 600);
+    const sp = shortest(snaps[k - 1].i, snaps[k].i, lim);
+    if (!sp) return null; // 有相鄰站繞路過遠或斷開：放棄此候選形狀，試另一個方向或退回後備
+    if (coords.length) coords.push(...sp.path.slice(1)); else coords.push(...sp.path);
+    okSegs++;
+  }
+  return { coords, avg: avgSnap, okSegs };
 }
 function densify(c, maxM) {   // 讓形狀上每兩個點相距不超過 maxM 米，貼站時才準確
   const out = [c[0]];
@@ -2695,25 +2718,18 @@ function ridAt(a, b) {
 async function routeLegOfficial(leg, P, nt) {
   try {
     const r = leg.r, idx = await loadRouteIndex(), seq = r.bound[r.co[0]] === 'I' ? 2 : 1, altSeq = seq === 1 ? 2 : 1;
-    let m = routeMatch.get(r.id);
-    if (m === undefined) {
-      // 同時比對官方方向 1 與 2，避免九巴／城巴的 O／I 與運輸署 ROUTE_SEQ 相反或循環線只有方向 1 而誤退回 TDAS
-      const cands = [...new Set([...(idx.get(r.co[0] + '|' + r.route + '|' + seq) || []), ...(idx.get(r.co[0] + '|' + r.route + '|' + altSeq) || [])])];
-      let best = null;
-      for (const gid of cands.slice(0, 6)) {
-        const geo = await routeGeo(gid); if (!geo) continue;
-        for (const arr of [geo, geo.slice().reverse()]) {
-          const dense = densify(arr, 30), mt = matchStops(nt, r, dense);
-          if (mt && (!best || mt.avg < best.avg)) best = { dense, pos: mt.pos, avg: mt.avg };
-        }
-        if (best && best.avg <= 45) break; // 已高度吻合，不必再查其他方向
+    const cands = [...new Set([...(idx.get(r.co[0] + '|' + r.route + '|' + seq) || []), ...(idx.get(r.co[0] + '|' + r.route + '|' + altSeq) || [])])];
+    let best = null;
+    for (const gid of cands.slice(0, 6)) {
+      const parts = await routeGeoParts(gid); if (!parts) continue;
+      const tr = traceOfficialParts(parts, P);
+      if (tr && (!best || tr.avg < best.avg)) {
+        best = tr;
+        if (best.avg <= 45) break;
       }
-      m = best && best.avg <= 150 ? best : false; routeMatch.set(r.id, m);
     }
-    if (!m) return null;
-    const a = m.pos[leg.i], b = m.pos[leg.j];
-    if (a === undefined || b === undefined || b <= a) return null;
-    const coords = m.dense.slice(a, b + 1);
+    if (!best || !best.coords || best.coords.length < 2) return null;
+    const coords = best.coords;
     await ensureRoadTiles([coords.filter((_, i) => i % 10 === 0).map(c => ({ lat: c[0], lng: c[1] }))]);   // 載入沿途的道路中線，用來對應車速
     const segs = [];
     for (let q = 1; q < coords.length; q++) segs.push({ rid: ridAt(coords[q - 1], coords[q]), a: coords[q - 1], b: coords[q] });
