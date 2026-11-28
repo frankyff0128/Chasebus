@@ -423,6 +423,19 @@ body.typing #locate,body.typing .brand,body.typing #btnSet{opacity:0;pointer-eve
 .rc-arr{font-size:11.5px;font-weight:500;color:var(--muted);margin-left:6px;font-variant-numeric:tabular-nums}
 .sugg .rec-h{padding:6px 11px 4px;font-size:11px;color:#7c8594;letter-spacing:.06em;border-bottom:1px solid rgba(255,255,255,.05);display:flex;justify-content:space-between;align-items:center}
 .sugg .rec-h button{border:0;background:transparent;color:#7c8594;font-size:11px;padding:0;cursor:pointer;width:auto}
+
+/* v18.4 方案A極簡排版線條風（「直達」／「駁車」＋白色步行時間＋取消轉幾次標籤） */
+.grp,.grp.g-d,.grp.g-t{
+  display:flex;align-items:center;gap:10px;width:100%;background:transparent;border:0;border-radius:0;
+  padding:0 2px;margin:14px 0 8px;color:#8e96a3;font-size:12px;font-weight:500;letter-spacing:.14em
+}
+.grp::after{content:"";flex:1;height:1px;background:rgba(255,255,255,.08)}
+.rc-note{font-size:12px;font-weight:500;color:#9aa3b2;margin-left:4px;white-space:nowrap}
+.rc-note.good{color:#5ce0b5}
+.rc-note.wait{color:#8ecaff}
+.rc-walk{color:#f3f5f8;font-weight:500}
+.rc-walk i{background:rgba(243,245,248,.6)}
+.rc-tr .rc-tw{color:#f3f5f8;font-weight:600}
 </style>
 </head>
 <body data-view="home">
@@ -433,7 +446,7 @@ body.typing #locate,body.typing .brand,body.typing #btnSet{opacity:0;pointer-eve
 </div>
 <div id="envWarn" class="banner" hidden style="position:fixed;z-index:1300;left:12px;right:12px;top:70px"></div>
 <button type="button" class="fab" id="btnSet" aria-label="設定"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
-<div class="brand">追巴士<span class="ver">v18.3</span></div>
+<div class="brand">追巴士<span class="ver">v18.4</span></div>
 <button type="button" class="fab" id="locate" aria-label="回到目前位置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="7" stroke-opacity=".35"/></svg></button>
 
 <div id="homeBox" class="open">
@@ -1725,7 +1738,7 @@ async function runSearch(boost) {
   const go = $('#go'); go.disabled = true; openBox(); progStart();
   schedUsed = 0; traceLog = []; const traceName = DEBUG ? new URLSearchParams(location.search).get('trace') : null; const T0 = performance.now(); tmLog = []; const tm = l => tmLog.push(l + '：' + ((performance.now() - T0) / 1000).toFixed(1) + ' 秒');
   $('#selInfo').innerHTML = '';
-  $('#results').innerHTML = '<div class="grp g-d">直達</div><div class="skel"></div><div class="skel"></div><div class="grp g-t">轉乘</div><div class="skel"></div><div class="skel"></div>';   // 骨架屏：搜索期間先顯示結果頁的輪廓
+  $('#results').innerHTML = '<div class="grp g-d">直達</div><div class="skel"></div><div class="skel"></div><div class="grp g-t">駁車</div><div class="skel"></div><div class="skel"></div>';   // 骨架屏：搜索期間先顯示結果頁的輪廓
   setView('results'); $('#sum').classList.add('pulse');
   routeLayer.clearLayers(); stopLayer.clearLayers();
   try {
@@ -2332,16 +2345,16 @@ function renderResults(searching) {
       const sched = l.board.rmk && l.board.rmk.indexOf('原定') >= 0;
       const w = Math.max(0, Math.round(l.wait / 60000));
       const trWalk = k > 0 ? ev.legs[k - 1].walkAfter : 0;
-      const trRow = k > 0 ? `<div class="rc-tr"><span>${trWalk > 0 ? '步行 ' + trWalk + ' 分' : '原站轉乘'}</span><span>·</span><span>等 <span class="wt ${w < 5 ? 'y' : 'g'}">${w} 分</span></span>${sched ? '<span class="rc-sched">時間表</span>' : ''}</div>` : '';
+      const trRow = k > 0 ? `<div class="rc-tr">${trWalk > 0 ? `<span class="rc-tw">步行 ${trWalk} 分</span>` : '<span>原站轉乘</span>'}<span>·</span><span>等 <span class="wt ${w < 5 ? 'y' : 'g'}">${w} 分</span></span>${sched ? '<span class="rc-sched">時間表</span>' : ''}</div>` : '';
       const legRow = `<div class="rc-leg">${rtBadge(l.r, k)}<div class="rc-stops"><div class="rc-s1">${esc(bs.name)}</div><div class="rc-s2">${esc(as.name)}</div></div><span class="rc-cnt">${l.nStops} 站</span></div>`;
       return trRow + legRow + (k === ev.legs.length - 1 && l.walkAfter > 0 ? walkRow(l.walkAfter, true) : '');
     }).join('');
     const altHtml = (alts && alts.length) ? `<div class="rc-alts"><div class="rc-alts-h">也可乘</div>${alts.map((a, ai) => `<div class="rc-alt-row"><div class="rc-alt-legs">${a.ev.legs.map((l, kk) => { const w = Math.max(0, Math.round(l.wait / 60000)); return rtBadge(l.r, kk, ai) + '<span class="wt ' + (w < 5 ? 'y' : 'g') + '">' + w + '分</span>'; }).join('<span style="opacity:.4">→</span>')}</div><span class="rc-alt-t">${Math.max(1, Math.round(a.ev.totalSec / 60))} 分</span></div>`).join('')}</div>` : '';
-    const badges = (tag ? `<span class="rc-pill ${tagCls}">${esc(tag)}</span>` : (ev.transfers ? `<span class="rc-pill good">轉 ${ev.transfers} 次</span>` : ''));
+    const note = tag ? `<span class="rc-note ${tagCls}">· ${esc(tag)}</span>` : '';
     const meta = (first.next2Min != null ? `<span>下班 ${first.next2Min < 1 ? '即將' : first.next2Min + '分'}</span>` : '') + `<span class="rc-fare">${fareTxt(ev, plan)}</span>`;
     return `<div class="res" role="button" tabindex="0" data-idx="${idx}" aria-selected="${idx === selectedIdx}">
       <div class="rc-head">
-        <div class="rc-left"><div class="rc-time"><b>${mins}</b><small>分鐘</small><span class="rc-arr">${hkTime(ev.tEnd)} 抵</span></div>${badges ? `<div class="rc-badges">${badges}</div>` : ''}</div>
+        <div class="rc-left"><div class="rc-time"><b>${mins}</b><small>分鐘</small><span class="rc-arr">${hkTime(ev.tEnd)} 抵</span>${note}</div></div>
         <div class="rc-right"><div class="rc-eta-row"><span class="rc-eta ${etaCls}">${etaTxt}</span></div><div class="rc-meta">${meta}</div></div>
       </div>
       <div class="rc-rail">${rail}</div>${altHtml}</div>`;
@@ -2350,9 +2363,9 @@ function renderResults(searching) {
   const tHtml = current.slice(nDirect, nDirect + shownT).map((x, k) => card(x, nDirect + k)).join('');
   const rest = (nDirect - shownD) + ((current.length - nDirect) - shownT);
   box.innerHTML =
-    (!current.length ? (searching ? '<div class="grp g-t">正在搜尋轉乘方案…</div><div class="skel"></div><div class="skel"></div>' : '<div class="grp">沒有找到合適的方案。</div>') : '') +
+    (!current.length ? (searching ? '<div class="grp g-t">搜尋中…</div><div class="skel"></div><div class="skel"></div>' : '<div class="grp">沒有找到合適路線</div>') : '') +
     (nDirect ? `<div class="grp g-d">直達</div>` + dHtml : '') +
-    (current.length > nDirect ? `<div class="grp g-t">轉乘</div>` + tHtml : '') +
+    (current.length > nDirect ? `<div class="grp g-t">駁車</div>` + tHtml : '') +
     (rest > 0 ? `<button class="b" id="more" style="width:100%">顯示更多（還有 ${rest} 個）</button>` : '') +
     (DEBUG ? `<details class="dbg"><summary>除錯檢查</summary><div>起終點附近靜態找到 ${directReport.length} 個直達方案</div>${tmLog.map(x => '<div>⏱ ' + esc(x) + '</div>').join('')}${walkLog.map(x => '<div>🚶 ' + esc(x) + '</div>').join('')}${traceLog.map(x => '<div>🔎 ' + esc(x) + '</div>').join('')}${statusLog.slice(-14).map(x => '<div>' + esc(x) + '</div>').join('')}<div>${esc(chaseInfo)}</div>${dbgPlans.map(x => '<div>' + esc(x) + '</div>').join('')}${directReport.length ? directReport.map(x => '<div>' + esc(x) + '</div>').join('') : '<div>找不到任何直達路線：起點和終點附近沒有同一條路線經過。</div>'}</details>` : '');
   const more = $('#more');
