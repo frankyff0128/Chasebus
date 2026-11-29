@@ -436,6 +436,29 @@ body.typing #locate,body.typing .brand,body.typing #btnSet{opacity:0;pointer-eve
 .rc-walk{color:#f3f5f8;font-weight:500}
 .rc-walk i{background:rgba(243,245,248,.6)}
 .rc-tr .rc-tw{color:#f3f5f8;font-weight:600}
+
+/* v18.5 幼身黑灰單色流動光線＋塞車段線內漸進光色＋簡約路線標記 */
+.flow-line{animation:flowDash 1.35s linear infinite;pointer-events:none}
+.flow-line.slow{animation-duration:3.2s}
+.flow-line.jam{animation-duration:5.5s}
+@keyframes flowDash{from{stroke-dashoffset:32}to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){.flow-line{animation:none!important}}
+.mpin.u,.mpin.x{background:rgba(20,23,30,.94);color:#f3f5f8;border:1.5px solid rgba(255,255,255,.88);padding:3px 8px;font-size:11px;font-weight:600;letter-spacing:.02em;box-shadow:0 3px 10px rgba(0,0,0,.38)}
+.mpin.u .mp-sep,.mpin.x .mp-sep{opacity:.5;margin:0 3px}
+.jamtag{background:rgba(18,20,25,.92);border:1px solid rgba(255,255,255,.1);border-left:2.5px solid #f59e0b;border-radius:7px;padding:2px 7px;font-size:10.5px;font-weight:600;letter-spacing:.01em;box-shadow:0 2px 8px rgba(0,0,0,.32)}
+.jamtag.r{border-left-color:#ef4444}
+
+/* v18.6 單一順滑科技光軌＋緊湊微 HUD 儀表牌＋緊逼轉乘提示 */
+.comet-beam{animation:cometGlide var(--cdur,3.2s) cubic-bezier(.35,.05,.25,1) infinite;pointer-events:none}
+@keyframes cometGlide{from{stroke-dashoffset:var(--cstart,400)}to{stroke-dashoffset:var(--cend,-120)}}
+@media (prefers-reduced-motion:reduce){.comet-beam{animation:none!important;opacity:0!important}}
+.hudpin{position:relative;display:inline-flex;align-items:center;gap:5px;padding:3px 7px 3px 6px;border-radius:4px;background:rgba(15,17,22,.94);border:1px solid rgba(255,255,255,.16);border-left:2.5px solid #e5484d;color:#f3f5f8;font-size:11px;line-height:1.1;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.42);transform:translate(-50%,calc(-100% - 9px))}
+.hudpin.c{border-left-color:#38bdf8}
+.hudpin .hnum{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:9.5px;font-weight:600;color:#8e96a3;letter-spacing:.04em}
+.hudpin .hrt{font-weight:800;font-size:11.5px;letter-spacing:.02em;color:#f8fafc}
+.hudpin::after{content:"";position:absolute;left:50%;top:100%;transform:translateX(-50%);width:1.5px;height:8px;background:rgba(243,245,248,.85);box-shadow:0 1px 3px rgba(0,0,0,.5)}
+.hudpin::before{content:"";position:absolute;left:50%;top:calc(100% + 7px);transform:translateX(-50%);width:5px;height:5px;border-radius:50%;background:#111317;border:1.5px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.rc-tr .rc-tight{font-size:10.5px;font-weight:600;padding:1px 6px;border-radius:5px;background:rgba(245,158,11,.18);color:#fbbf24;border:1px solid rgba(245,158,11,.35)}
 </style>
 </head>
 <body data-view="home">
@@ -446,7 +469,7 @@ body.typing #locate,body.typing .brand,body.typing #btnSet{opacity:0;pointer-eve
 </div>
 <div id="envWarn" class="banner" hidden style="position:fixed;z-index:1300;left:12px;right:12px;top:70px"></div>
 <button type="button" class="fab" id="btnSet" aria-label="設定"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
-<div class="brand">追巴士<span class="ver">v18.4</span></div>
+<div class="brand">追巴士<span class="ver">v18.6</span></div>
 <button type="button" class="fab" id="locate" aria-label="回到目前位置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="7" stroke-opacity=".35"/></svg></button>
 
 <div id="homeBox" class="open">
@@ -547,6 +570,8 @@ function walkMin(m) { return Math.max(1, Math.ceil(m * DETOUR / WALK_M_PER_MIN))
 /* 轉車步行：幾乎同一個位置就當作 0 分鐘 */
 function walkTr(m) { return m < SAME_STOP_M ? 0 : walkMin(m); }
 const SAME_STOP_M = 100; // 相距不足 100 米的站視為同一個站
+const HUB_RE = /(海底隧道|紅隧|東隧|西隧|城門隧道|城隧|大老山|屯門公路|大欖|青沙|港珠澳).*(轉乘站|轉車站|收費廣場|口岸|總站)/;
+const isHubStop = s => !!(s && s.name && HUB_RE.test(s.name));
 /* ---------- 真實步行距離：地政總署 Map API 行人路線。查到就用，查不到就退回直線估算 ---------- */
 const PED = 'https://mapapi.hkmapservice.gov.hk/PedRoute/NAServer/route/';
 const pedCache = new Map(), pedPath = new Map(); let pedMode = null, pedFails = 0, pedOk = 0;
@@ -1169,11 +1194,14 @@ function evalPlan(plan, ctx) {
     const arr = etaAt(r, L.i, store);
     if (!arr) return { drop: 'nodata', route: r.route };
     const schedOnly = arr.length > 0 && arr[0].src === 'sched';
-    const buf = n > 0 ? (TRANSFER_BUF_MS + (schedOnly ? 2 * 60000 : 0)) : 0; // 時間表推算轉乘多留 2 分鐘安全空隙
+    const prevWalk = n > 0 ? legs[n - 1].walkAfter : 0;
+    const hubSame = n > 0 && prevWalk === 0 && !schedOnly && isHubStop(stops.get(r.stops[L.i]));
+    const buf = n > 0 ? (hubSame ? 60000 : TRANSFER_BUF_MS + (schedOnly ? 2 * 60000 : 0)) : 0; // 大型轉車站原站實時轉乘放寬至 1 分鐘；時間表推算多留 2 分鐘
     const pk = pickBus(arr, t + buf, n > 0);
     if (!pk) return { drop: 'nobus', route: r.route };
     const ride = rideArrive(L, pk.pick.t, store);
     const leg = mkLeg(r, L.i, L.j, pk.pick, pk.after, ride.t, pk.pick.t - t, now, ride.est, pk.synth);
+    if (n > 0 && leg.wait < TRANSFER_BUF_MS) leg.tight = true; // 1 分鐘緊逼轉乘標記
     if (ride.est || pk.synth) est = true;
     legs.push(leg);
     t = ride.t;
@@ -1438,8 +1466,36 @@ const PIN_SVG = {
 };
 const pinIcon = (cls, txt) => {
   if (cls === 'o' || cls === 'd') return L.divIcon({ className: '', html: `<div class="mpin ${cls}"></div>`, iconSize: cls === 'd' ? [18, 18] : [14, 14], iconAnchor: cls === 'd' ? [9, 9] : [7, 7] });
-  return L.divIcon({ className: '', html: `<div class="mpin ${cls}">${PIN_SVG[cls] || ''}<span>${txt}</span></div>`, iconSize: [42, 22], iconAnchor: [21, 11] });
+  return L.divIcon({ className: '', html: `<div class="mpin ${cls}"><span>${esc(txt)}</span></div>`, iconSize: null, iconAnchor: [24, 12] });
 };
+const hudPin = (stepNum, r) => L.divIcon({
+  className: '',
+  html: `<div class="hudpin${isKmb(r) ? '' : ' c'}"><span class="hnum">${String(stepNum).padStart(2, '0')}</span><span class="hrt">${esc(r.route)}</span></div>`,
+  iconSize: [0, 0], iconAnchor: [0, 0]
+});
+/* 單一順滑科技光軌管理：實測每條 SVG 路線像素長度，令整條路同一時間只有一條帶拖尾的光束順滑滑過，縮放地圖後自動重算 */
+let cometLayers = [];
+function updateCometLayer(item) {
+  const el = item.poly && item.poly._path;
+  if (!el || !el.getTotalLength) return;
+  const len = el.getTotalLength();
+  if (!(len > 20)) return;
+  const tail = Math.min(110, Math.max(38, Math.round(len * 0.24)));
+  const gap = Math.max(Math.round(len + tail + 40), 260);
+  el.style.strokeDasharray = tail + ' ' + gap;
+  el.style.setProperty('--cstart', String(Math.round(len + tail)));
+  el.style.setProperty('--cend', String(-tail));
+  el.style.setProperty('--cdur', (item.dur || Math.min(4.8, Math.max(2.2, len / 180))).toFixed(2) + 's');
+}
+function addComet(coords, opts) {
+  const sheath = L.polyline(coords, { color: opts.glow || '#cbd5e1', weight: opts.sheathW || 4.8, opacity: .32, lineCap: 'round', lineJoin: 'round', className: 'comet-beam', interactive: false }).addTo(routeLayer);
+  const core = L.polyline(coords, { color: opts.core || '#ffffff', weight: opts.coreW || 2.1, opacity: .92, lineCap: 'round', lineJoin: 'round', className: 'comet-beam', interactive: false }).addTo(routeLayer);
+  const sItem = { poly: sheath, dur: opts.dur }, cItem = { poly: core, dur: opts.dur };
+  cometLayers.push(sItem, cItem);
+  requestAnimationFrame(() => { updateCometLayer(sItem); updateCometLayer(cItem); });
+  return [sheath, core];
+}
+map.on('zoomend viewreset', () => { cometLayers.forEach(updateCometLayer); });
 const stopLayer = L.layerGroup().addTo(map);
 const routeLayer = L.layerGroup().addTo(map);
 const pts = { o: null, d: null }; // {lat,lng,label,marker,gps}
@@ -1716,7 +1772,7 @@ function onType(which) {
 
 /* ---------- 搜索 ---------- */
 let dbgPlans = []; let walkLog = []; let lastKeys = 0; let tmLog = []; let chaseInfo = ''; let directReport = []; let current = []; let nDirect = 0, shownD = 0, shownT = 0; let selectedIdx = -1; let searchState = null;
-const LEG_COLORS = ['#0d9488', '#2563eb', '#ea580c', '#7c3aed'];
+const LEG_COLORS = ['#1a1e26', '#2b3240', '#1f2530', '#333b4a'];
 
 async function pool(items, n, fn, onDone, stop) {
   let i = 0;
@@ -2345,7 +2401,7 @@ function renderResults(searching) {
       const sched = l.board.rmk && l.board.rmk.indexOf('原定') >= 0;
       const w = Math.max(0, Math.round(l.wait / 60000));
       const trWalk = k > 0 ? ev.legs[k - 1].walkAfter : 0;
-      const trRow = k > 0 ? `<div class="rc-tr">${trWalk > 0 ? `<span class="rc-tw">步行 ${trWalk} 分</span>` : '<span>原站轉乘</span>'}<span>·</span><span>等 <span class="wt ${w < 5 ? 'y' : 'g'}">${w} 分</span></span>${sched ? '<span class="rc-sched">時間表</span>' : ''}</div>` : '';
+      const trRow = k > 0 ? `<div class="rc-tr">${trWalk > 0 ? `<span class="rc-tw">步行 ${trWalk} 分</span>` : '<span>原站轉乘</span>'}<span>·</span><span>等 <span class="wt ${w < 5 ? 'y' : 'g'}">${w} 分</span></span>${l.tight ? '<span class="rc-tight">緊逼</span>' : ''}${sched ? '<span class="rc-sched">時間表</span>' : ''}</div>` : '';
       const legRow = `<div class="rc-leg">${rtBadge(l.r, k)}<div class="rc-stops"><div class="rc-s1">${esc(bs.name)}</div><div class="rc-s2">${esc(as.name)}</div></div><span class="rc-cnt">${l.nStops} 站</span></div>`;
       return trRow + legRow + (k === ev.legs.length - 1 && l.walkAfter > 0 ? walkRow(l.walkAfter, true) : '');
     }).join('');
@@ -2804,32 +2860,59 @@ async function drawRoad(idx, legs, nt, legLines) {
     }
     const speeds = await speedsP;
     if (selectedIdx !== idx) return;
-    // 實時交通：這條路線途經的緩慢（黃）或擠塞（紅）路段，先畫在最底層，當作基礎路線四周的柔光
-    const jamLabels = [];
-    if (speeds) for (const { res } of results) {
-      let run = null;
-      const flush = () => {
-        if (!run) return;
-        L.polyline(run.pts, { color: run.c, weight: 26, opacity: 1, lineCap: 'round', lineJoin: 'round', className: 'glowwide', interactive: false }).addTo(routeLayer);
-        let len = 0; for (let q = 1; q < run.pts.length; q++) len += hav(run.pts[q - 1][0], run.pts[q - 1][1], run.pts[q][0], run.pts[q][1]);
-        if (len >= 150) jamLabels.push({ at: run.pts[run.pts.length >> 1], v: run.vs.reduce((a, b) => a + b, 0) / run.vs.length, c: run.c, name: RoadNet.name(run.rid) });
-        run = null;
-      };
-      for (const sg of res.segs) {
-        const v = sg.rid == null ? undefined : speeds.get(String(sg.rid)), c = v === undefined ? null : ({ jam: '#ff3b30', slow: '#ffd60a' })[jamLevel(sg.rid, v)] || null;
-        if (c && run && run.c === c) { run.pts.push(sg.b); run.vs.push(v); } else { flush(); if (c) run = { c, pts: [sg.a, sg.b], vs: [v], rid: sg.rid }; }
-      }
-      flush();
-    }
-    // 塞車情況提示：最慢的最多 6 段，在柔光旁邊標明道路和車速
-    jamLabels.sort((a, b) => a.v - b.v).slice(0, 6).forEach(lb => L.marker(lb.at, { icon: L.divIcon({ className: '', iconSize: [0, 0], html: `<div class="jamtag ${lb.c === '#ff3b30' ? 'r' : 'y'}">${esc(lb.name || '')} ${lb.c === '#ff3b30' ? '擠塞' : '緩慢'} ${Math.round(lb.v)} km/h</div>` }), interactive: false, keyboard: false }).addTo(routeLayer));
-    // 基礎路線：每一程只畫一次，固定不變，疊在柔光上面
+    // 基礎路線：8.5px 白邊＋5.5px 霧面黑灰單色主線（先清走舊預覽線與舊光軌）
+    cometLayers = [];
     for (const { res, col, k } of results) {
       if (!res.ok) continue;
       (legLines[k] || []).forEach(x => routeLayer.removeLayer(x));
-      L.polyline(res.coords, { color: '#fff', weight: 9, opacity: .95, lineCap: 'round', lineJoin: 'round' }).addTo(routeLayer);
-      L.polyline(res.coords, { color: col, weight: 5, opacity: 1, lineCap: 'round', lineJoin: 'round' }).addTo(routeLayer);
+      L.polyline(res.coords, { color: '#fff', weight: 8.5, opacity: .94, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(routeLayer);
+      L.polyline(res.coords, { color: col, weight: 5.5, opacity: .97, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(routeLayer);
     }
+    // 實時交通：塞車路段直接喺 5.5px 路線內繪製平滑漸進光色（黑灰 → 暖黃 → 鮮紅），並加緊貼 10.5px 半透明邊光令縮細地圖都睇得清
+    const jamLabels = [];
+    const rampCols = ['#1a1e26', '#7a5a1e', '#d97706', '#f59e0b', '#f04e23', '#ef4444'];
+    if (speeds) for (const { res } of results) {
+      const segs = res.segs || [];
+      if (!segs.length) continue;
+      const rawSev = segs.map(sg => {
+        const v = sg.rid == null ? undefined : speeds.get(String(sg.rid));
+        const lv = v === undefined ? null : jamLevel(sg.rid, v);
+        return lv === 'jam' ? 1 : lv === 'slow' ? 0.55 : 0;
+      });
+      const smSev = rawSev.map((s, i) => 0.25 * (rawSev[i - 1] || 0) + 0.5 * s + 0.25 * (rawSev[i + 1] || 0));
+      let gRun = null;
+      const flushGrad = () => {
+        if (!gRun) return;
+        const b = gRun.bucket;
+        if (b >= 3) L.polyline(gRun.pts, { color: rampCols[b], weight: 10.5, opacity: .28, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(routeLayer);
+        L.polyline(gRun.pts, { color: rampCols[b], weight: 5.7, opacity: .99, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(routeLayer);
+        gRun = null;
+      };
+      for (let i = 0; i < segs.length; i++) {
+        const s = smSev[i];
+        const bucket = s <= 0.08 ? 0 : Math.min(5, Math.max(1, Math.round(s * 5)));
+        if (bucket > 0) {
+          if (gRun && gRun.bucket === bucket) gRun.pts.push(segs[i].b);
+          else { flushGrad(); gRun = { bucket, pts: [segs[i].a, segs[i].b] }; }
+        } else flushGrad();
+      }
+      flushGrad();
+      // 計算主要塞車段文字提示（最慢最多 4 段）
+      let run = null;
+      const flushLbl = () => {
+        if (!run) return;
+        let len = 0; for (let q = 1; q < run.pts.length; q++) len += hav(run.pts[q - 1][0], run.pts[q - 1][1], run.pts[q][0], run.pts[q][1]);
+        if (len >= 180) jamLabels.push({ at: run.pts[run.pts.length >> 1], v: run.vs.reduce((a, b) => a + b, 0) / run.vs.length, c: run.c, name: RoadNet.name(run.rid) });
+        run = null;
+      };
+      for (const sg of segs) {
+        const v = sg.rid == null ? undefined : speeds.get(String(sg.rid)), c = v === undefined ? null : ({ jam: '#ef4444', slow: '#f59e0b' })[jamLevel(sg.rid, v)] || null;
+        if (c && run && run.c === c) { run.pts.push(sg.b); run.vs.push(v); } else { flushLbl(); if (c) run = { c, pts: [sg.a, sg.b], vs: [v], rid: sg.rid }; }
+      }
+      flushLbl();
+    }
+    jamLabels.sort((a, b) => a.v - b.v).slice(0, 4).forEach(lb => L.marker(lb.at, { icon: L.divIcon({ className: '', iconSize: [0, 0], html: `<div class="jamtag ${lb.c === '#ef4444' ? 'r' : 'y'}">${esc(lb.name || '')} ${lb.c === '#ef4444' ? '擠塞' : '緩慢'} ${Math.round(lb.v)} km/h</div>` }), interactive: false, keyboard: false }).addTo(routeLayer));
+    for (const { res } of results) if (res.ok) addComet(res.coords, { core: '#ffffff', glow: '#93c5fd', coreW: 2.1, sheathW: 5 });
     stopDots.forEach(d => d.bringToFront());   // 巴士站圓點保持在最上面
   } catch (e) { /* 失敗就保留直線 */ }
 }
@@ -2857,7 +2940,7 @@ async function selectResult(idx) {
   document.querySelectorAll('.res').forEach(e => e.setAttribute('aria-selected', String(+e.dataset.idx === idx)));
   setView('detail');
   const sel = document.querySelector('.res[aria-selected="true"]'); if (sel) sel.scrollIntoView({ block: 'nearest' });
-  routeLayer.clearLayers(); stopDots = [];
+  routeLayer.clearLayers(); stopDots = []; cometLayers = [];
   const stopsOf = l => [nt.stops.get(l.r.stops[l.i]), nt.stops.get(l.r.stops[l.j])];
   const pairs = []; let prev = pts.o;
   ev.legs.forEach(l => { const [bs, as] = stopsOf(l); pairs.push([prev, bs]); prev = as; });
@@ -2888,16 +2971,17 @@ async function selectResult(idx) {
     const col = LEG_COLORS[k % LEG_COLORS.length], [bs, as] = stopsOf(l);
     const segIds = l.r.stops.slice(l.i, l.j + 1);
     const seg = segIds.map(id => { const x = nt.stops.get(id); return [x.lat, x.lng]; });
-    legLines.push([L.polyline(seg, { color: '#fff', weight: 9, opacity: .95, lineCap: 'round' }).addTo(routeLayer), L.polyline(seg, { color: col, weight: 5, opacity: 1, lineCap: 'round' }).addTo(routeLayer)]); allPts.push(...seg);
+    const initLines = [L.polyline(seg, { color: '#fff', weight: 8.5, opacity: .94, lineCap: 'round' }).addTo(routeLayer), L.polyline(seg, { color: col, weight: 5.5, opacity: .97, lineCap: 'round' }).addTo(routeLayer), ...addComet(seg, { core: '#ffffff', glow: '#93c5fd', coreW: 2.1, sheathW: 5 })];
+    legLines.push(initLines); allPts.push(...seg);
     seg.forEach((q, qi) => {
       const si = l.i + qi, stObj = nt.stops.get(segIds[qi]);
-      const dot = L.circleMarker(q, { radius: 4.5, color: col, weight: 2, fillColor: '#fff', fillOpacity: 1 }).addTo(routeLayer);
+      const dot = L.circleMarker(q, { radius: 3.8, color: '#1a1e26', weight: 1.8, fillColor: '#fff', fillOpacity: 1 }).addTo(routeLayer);
       if (stObj) dot.bindTooltip(esc(l.r.route + ' · ' + stObj.name), { direction: 'top', offset: [0, -6] });
       dot.on('click', ev => { L.DomEvent.stopPropagation(ev); etaCtx = { r: l.r, i: si, nt }; $('#etaBox').hidden = false; loadEta(); });
       stopDots.push(dot);
     });
-    walk(prev, bs, '#0d1620');
-    L.marker([bs.lat, bs.lng], { icon: pinIcon(k === 0 ? 'u' : 'x', k === 0 ? '上' : '轉') }).addTo(routeLayer);
+    walk(prev, bs, '#181b22');
+    L.marker([bs.lat, bs.lng], { icon: hudPin(k + 1, l.r), zIndexOffset: 600 }).addTo(routeLayer);
     prev = as;
   });
   walk(prev, pts.d, '#0d1620');
