@@ -470,6 +470,60 @@ body.typing #locate,body.typing .brand,body.typing #btnSet{opacity:0;pointer-eve
 .rc-same-rt:active{background:rgba(255,255,255,.14)}
 .rc-same-rt .sw{font-weight:600;color:#5ce0b5}
 .rc-same-rt .sw.y{color:#fbbf24}
+
+/* ===== v18.8 單膠囊極簡初始頁＋分組列表設定＋飛鏢定位針＋風向儀導航指針 ===== */
+#homeBox{
+  left:14px;right:14px;bottom:max(18px,env(safe-area-inset-bottom));max-width:480px;margin:0 auto;
+  background:rgba(18,21,28,.95);border:1px solid rgba(255,255,255,.11);border-radius:999px;
+  padding:5px 7px;box-shadow:0 8px 28px rgba(0,0,0,.42);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  overflow:visible
+}
+#homeBox .grab,#homeBox .exp-only{display:none}
+#homeBox .mini-pill{display:flex;align-items:center;gap:2px;height:40px}
+#homeBox .mini-ico{width:36px;height:36px;border-radius:18px;border:0;background:transparent;color:#9aa3b2;display:inline-flex;align-items:center;justify-content:center;padding:0;flex:0 0 auto;cursor:pointer}
+#homeBox .mini-ico:active{background:rgba(255,255,255,.08);color:#f3f5f8}
+#homeBox .mini-ico svg{width:17px;height:17px;display:block}
+#homeBox .mini-div{width:1px;height:18px;background:rgba(255,255,255,.12);margin:0 4px;flex:0 0 auto}
+#homeBox .mini-trigger{flex:1;min-width:0;height:36px;border:0;background:transparent;color:#8e96a3;text-align:center;font-size:15px;font-weight:400;padding:0 6px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#homeBox .mini-trigger.has-val{color:#f3f5f8;font-weight:500}
+#homeBox.expanded{
+  left:10px;right:10px;bottom:max(12px,env(safe-area-inset-bottom));border-radius:20px;padding:10px 12px 12px;
+  overflow:auto;max-height:calc(var(--vh,100vh) - 24px)
+}
+#homeBox.expanded .mini-pill{display:none}
+#homeBox.expanded .exp-only{display:block}
+#homeBox.expanded .act-row.exp-only{display:flex}
+#homeBox.typing{
+  top:calc(var(--vvt,0px) + max(8px,env(safe-area-inset-top)))!important;
+  bottom:auto;left:10px;right:10px;border-radius:18px;padding:10px 12px 12px;
+  max-height:calc(var(--vh,100vh) - max(16px,env(safe-area-inset-top)) - 10px)
+}
+#homeBox.expanded .chip-btn svg{color:#9aa3b2}
+#locate{right:14px;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 64px)}
+body.home-exp #locate{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 196px)}
+#peek{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 64px)}
+
+/* 原生分組列表風設定頁 */
+#settings{width:min(86vw,316px);padding:14px 14px 12px;border-radius:20px}
+.set-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.set-head b{font-size:16px;font-weight:700;letter-spacing:.02em}
+.set-x{width:30px;height:30px;border-radius:15px;border:0;background:rgba(255,255,255,.08);color:#d6dce6;font-size:14px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.set-x:active{background:rgba(255,255,255,.16)}
+.set-grp{background:#1b1f28;border:1px solid rgba(255,255,255,.06);border-radius:14px;overflow:hidden;margin-bottom:10px}
+.set-row{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:12px 13px;border:0;background:transparent;color:#f3f5f8;font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.set-row + .set-row{border-top:1px solid rgba(255,255,255,.06)}
+.set-row:active{background:rgba(255,255,255,.06)}
+.set-row:disabled{opacity:.5}
+.set-val{font-size:13px;color:#8e96a3;max-width:58%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
+.set-row.danger{color:#cfd6e2}
+.set-foot{text-align:center;font-size:11.5px;color:#6e7785;margin-top:4px;letter-spacing:.03em}
+
+/* 飛鏢定位針（初始起點）與風向儀導航指針（全屏導航） */
+.dartpin{position:relative;width:30px;height:38px;pointer-events:none;filter:drop-shadow(0 3px 5px rgba(0,0,0,.38))}
+.dartpin svg{width:30px;height:38px;display:block}
+.vanepuck{position:relative;width:34px;height:34px;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.vanepuck .navarrow{width:28px;height:28px;transform-origin:50% 50%;transition:transform .16s linear;filter:drop-shadow(0 2px 5px rgba(0,0,0,.45))}
+.vanepuck svg{width:28px;height:28px;display:block}
 </style>
 </head>
 <body data-view="home">
@@ -480,12 +534,18 @@ body.typing #locate,body.typing .brand,body.typing #btnSet{opacity:0;pointer-eve
 </div>
 <div id="envWarn" class="banner" hidden style="position:fixed;z-index:1300;left:12px;right:12px;top:70px"></div>
 <button type="button" class="fab" id="btnSet" aria-label="設定"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
-<div class="brand">追巴士<span class="ver">v18.7</span></div>
+<div class="brand">追巴士<span class="ver">v18.8</span></div>
 <button type="button" class="fab" id="locate" aria-label="回到目前位置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="7" stroke-opacity=".35"/></svg></button>
 
 <div id="homeBox" class="open">
-  <div class="grab"></div>
-  <div class="od-card">
+  <div class="mini-pill" id="miniPill">
+    <button type="button" class="mini-ico" id="miniHome" aria-label="屋企" title="屋企"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h5v-6h4v6h5V9.5"/></svg></button>
+    <button type="button" class="mini-ico" id="miniRoute" aria-label="路線" title="路線"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="9" rx="2"/><path d="M12 12v9M9 21h6M9 7.5h6"/></svg></button>
+    <span class="mini-div"></span>
+    <button type="button" class="mini-trigger" id="miniTrigger">想去邊？</button>
+    <button type="button" class="mini-ico" id="miniMapD" aria-label="地圖選終點" title="地圖選終點"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.6-6-10a6 6 0 1 1 12 0c0 4.4-6 10-6 10z"/><circle cx="12" cy="11" r="2"/></svg></button>
+  </div>
+  <div class="od-card exp-only">
     <div class="od-row">
       <span class="od-dot o"></span>
       <div class="inp"><input id="qO" type="text" value="目前位置" autocomplete="off" enterkeyhint="search" aria-label="起點"><button type="button" class="x" id="xO" aria-label="清除起點內容">×</button></div>
@@ -493,7 +553,6 @@ body.typing #locate,body.typing .brand,body.typing #btnSet{opacity:0;pointer-eve
       <button type="button" class="ico-btn" id="mapO" title="地圖選起點" aria-label="地圖選起點"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.6-6-10a6 6 0 1 1 12 0c0 4.4-6 10-6 10z"/><circle cx="12" cy="11" r="2"/></svg></button>
     </div>
     <div class="od-row">
-      <span class="od-dot d"></span>
       <div class="inp"><input id="qD" type="text" placeholder="想去邊？" autocomplete="off" enterkeyhint="search" aria-label="終點"><button type="button" class="x" id="xD" aria-label="清除終點內容" hidden>×</button></div>
       <button type="button" class="ico-btn" id="swap" title="起終點互換" aria-label="起終點互換"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16V4m0 0L4 7m3-3 3 3M17 8v12m0 0 3-3m-3 3-3-3"/></svg></button>
       <button type="button" class="ico-btn" id="mapD" title="地圖選終點" aria-label="地圖選終點"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.6-6-10a6 6 0 1 1 12 0c0 4.4-6 10-6 10z"/><circle cx="12" cy="11" r="2"/></svg></button>
@@ -501,9 +560,9 @@ body.typing #locate,body.typing .brand,body.typing #btnSet{opacity:0;pointer-eve
   </div>
   <ul class="sugg" id="suO" hidden></ul>
   <ul class="sugg" id="suD" hidden></ul>
-  <div class="act-row">
-    <button type="button" class="chip-btn" id="goHome" aria-label="屋企"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h5v-6h4v6h5V9.5"/></svg><span>屋企</span></button>
-    <button type="button" class="chip-btn" id="goRoute" aria-label="路線"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="9" rx="2"/><path d="M12 12v9M9 21h6M9 7.5h6"/></svg><span>路線</span></button>
+  <div class="act-row exp-only">
+    <button type="button" class="chip-btn" id="goHome" aria-label="屋企"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h5v-6h4v6h5V9.5"/></svg></button>
+    <button type="button" class="chip-btn" id="goRoute" aria-label="路線"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="9" rx="2"/><path d="M12 12v9M9 21h6M9 7.5h6"/></svg></button>
     <button type="button" class="primary" id="go" disabled>搵巴士</button>
   </div>
   <div class="prog" id="prog" hidden><i></i></div>
@@ -523,10 +582,15 @@ body.typing #locate,body.typing .brand,body.typing #btnSet{opacity:0;pointer-eve
   <div id="rpList"></div>
 </div>
 <aside id="settings" hidden>
-  <div class="sumrow"><b style="flex:1;font-size:16px">設定</b><button type="button" class="b" id="setClose" aria-label="關閉">✕</button></div>
-  <div class="setitem"><b>屋企地點</b><p class="hint" id="homeStat">未設定</p><div class="row" style="margin-top:6px"><button type="button" class="b" id="setHomeBtn" style="flex:1">設定／更改</button><button type="button" class="b" id="clrHomeBtn" hidden>清除</button></div></div>
-  <div class="setitem"><div class="row"><button type="button" class="b" id="chkRoutes" style="flex:1">檢查路線資料</button><button type="button" class="b" id="reloadRoutes">重載全部</button></div><p class="hint" id="dbStat"></p></div>
-  <div class="setitem"><b>關於追巴士</b><p class="hint">By Frankie</p></div>
+  <div class="set-head"><b>設定</b><button type="button" class="set-x" id="setClose" aria-label="關閉">✕</button></div>
+  <div class="set-grp">
+    <button type="button" class="set-row" id="setHomeBtn"><span>屋企</span><span class="set-val" id="homeStat">未設定 ›</span></button>
+  </div>
+  <div class="set-grp">
+    <button type="button" class="set-row" id="chkRoutes"><span>檢查路線資料</span><span class="set-val" id="dbStat">檢查更新</span></button>
+    <button type="button" class="set-row danger" id="reloadRoutes"><span>重載全部路線</span><span class="set-val">›</span></button>
+  </div>
+  <div class="set-foot">追巴士 · By Frankie</div>
   <div id="dbgBox" hidden>
     <div class="card"><b>測試專用（只有創作者網址顯示）</b><p class="hint" id="secStat"></p>
     <b>資料測試</b>
@@ -545,7 +609,7 @@ body.typing #locate,body.typing .brand,body.typing #btnSet{opacity:0;pointer-eve
   <div class="sumrow"><b style="flex:1;font-size:15px">設定「屋企」地點</b><button type="button" class="b" id="hmClose" aria-label="關閉">✕</button></div>
   <div class="hrow" style="margin-top:10px"><input id="hmQ" type="text" autocomplete="off" enterkeyhint="search" placeholder="輸入屋苑、大廈或巴士站名"><button type="button" class="b" id="hmGo">搵</button></div>
   <ul class="sugg" id="hmSugg" hidden style="margin-top:8px"></ul>
-  <div class="row" style="margin-top:10px"><button type="button" class="b" id="hmMap" style="flex:1">喺地圖點選</button></div>
+  <div class="row" style="margin-top:10px"><button type="button" class="b" id="hmMap" style="flex:1">喺地圖點選</button><button type="button" class="b" id="clrHomeBtn" hidden>清除地點</button></div>
 </div>
 <div id="mapDock" hidden>
   <button type="button" id="dockLoc" aria-label="回到目前位置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="7" stroke-opacity=".35"/></svg></button>
@@ -988,6 +1052,7 @@ function etaAtRaw(r, p, store) {
 function etaAt(r, p, store) {
   const l = etaAtRaw(r, p, store);
   if (l === null || (l && l.length) || !SPEED.sched) return l;      // 有預報，或根本沒查過：照舊
+  if (isKmb(r) && String(r.st || '1') !== '1') return l;            // 九巴特別班次只用官方實時預報，不借用主線時間表
   if (!store.sched) store.sched = new Map();                           // 只存於今次搜尋嘅臨時記憶體，搜尋完即釋放
   const sk = r.id + '|' + p;
   if (store.sched.has(sk)) return store.sched.get(sk);
@@ -1193,7 +1258,7 @@ function pickBus(arr, tMin, allowSynth) {
 function mkLeg(r, i, j, pick, after, arriveT, wait, now, est, synth) {
   return {
     r, i, j, board: pick, arrive: arriveT, wait, est: !!est, synth: !!synth,
-    nextMin: Math.round((pick.t - now) / 60000), next2Min: after ? Math.round((after.t - now) / 60000) : null,
+    nextMin: Math.round((pick.t - now) / 60000), next2Min: after ? Math.round((after.t - now) / 60000) : null, _n2t: after ? after.t : null,
     nStops: j - i, walkAfter: 0
   };
 }
@@ -1212,7 +1277,7 @@ function evalPlan(plan, ctx) {
     const schedOnly = arr.length > 0 && arr[0].src === 'sched';
     const prevWalk = n > 0 ? legs[n - 1].walkAfter : 0;
     const hubSame = n > 0 && prevWalk === 0 && !schedOnly && isHubStop(stops.get(r.stops[L.i]));
-    const buf = n > 0 ? (hubSame ? 60000 : TRANSFER_BUF_MS + (schedOnly ? 2 * 60000 : 0)) : 0; // 大型轉車站原站實時轉乘放寬至 1 分鐘；時間表推算多留 2 分鐘
+    const buf = n > 0 ? (hubSame ? 60000 : TRANSFER_BUF_MS + (schedOnly ? 2 * 60000 : 0)) : (walkO > 0 ? 25000 : 0); // 大型轉車站原站實時轉乘放寬至 1 分鐘；時間表推算多留 2 分鐘
     const pk = pickBus(arr, t + buf, n > 0);
     if (!pk) return { drop: 'nobus', route: r.route };
     const ride = rideArrive(L, pk.pick.t, store);
@@ -1246,7 +1311,7 @@ function evalDirectKmb(r, oNear, dNear, ctx) {
     if (!arr) return { drop: 'nodata', route: r.route };
     const si = stops.get(r.stops[i]);
     const walkO = (ctx.o && si ? realMin(ctx.o, si, dO, true) : walkTr(dO)) || 0, t = now + walkO * 60000;
-    const pi = arr.findIndex(x => x.t >= t);
+    const pi = arr.findIndex(x => x.t >= t + (walkO > 0 ? 25000 : 0));
     if (pi < 0) continue;
     sawBus = true;
     const pick = arr[pi], after = arr[pi + 1] || null;
@@ -1258,7 +1323,8 @@ function evalDirectKmb(r, oNear, dNear, ctx) {
       const tj = verified ? m.get(j) : extrapolate(m, i, j, r.cum, pick.t, p => etaAt(r, p, store));
       const sj = stops.get(r.stops[j]);
       const wD = ctx.d && sj ? realMin(sj, ctx.d, dD, true) : walkTr(dD), tEnd = tj + wD * 60000;
-      const sc = tEnd + wD * 60000 * (ALIGHT_WALK_W - 1);
+      // 將起點步行 walkO 與尾段步行 wD 一併計入舒適分，趕同一班車時優先選眼前最近的站，不叫人行返轉頭
+      const sc = tEnd + (walkO + wD) * 60000 * (ALIGHT_WALK_W - 1);
       if (!best || (sc < best._sc && tEnd <= best.tEnd + 180000) || tEnd < best.tEnd - 180000) {
         const leg = mkLeg(r, i, j, pick, after, tj, pick.t - t, now, !verified, false);
         leg.walkAfter = wD;
@@ -1315,6 +1381,8 @@ function sameStopAlts(nt, store, dNear, plan, ev, legIdx, now) {
       const pk = list.find(x => x.t >= arrT + 60000);
       if (pk) { waitMin = Math.max(0, Math.round((pk.t - arrT) / 60000)); live = pk.src !== 'sched'; }
     }
+    const hrNow = new Date(now).getHours(), isDay = hrNow >= 6 && hrNow < 22;
+    if (isDay && /^N/i.test(r2.route) && !live) continue; // 日間沒有實時預報的通宵線不列入同站可搭
     if (waitMin !== null && waitMin > 25) continue; // 等太耐唔列出
     out.push({ ri, i: pi, r: r2, waitMin, live });
   }
@@ -1350,17 +1418,17 @@ function withTimeout(p, ms) {
     p.then(v => { clearTimeout(t); res(v); }, e => { clearTimeout(t); rej(e); });
   });
 }
-function getJSON1(url, ms) {
+function getJSON1(url, ms, noStore) {
   return withTimeout((async () => {
-    const r = await fetch(url, SPEED.nocache && /etabus|citybus/.test(url) ? { cache: 'no-store' } : undefined);   // ?nocache=1：不用瀏覽器暫存，模擬第一次搜索
+    const r = await fetch(url, (noStore || (SPEED.nocache && /etabus|citybus/.test(url))) ? { cache: 'no-store' } : undefined);
     if (!r.ok) throw new Error('伺服器回應 ' + r.status);
     return await r.json();
   })(), ms);
 }
-async function getJSON(url, ms = 30000, tries = 3) {
+async function getJSON(url, ms = 30000, tries = 3, noStore = false) {
   let err;
   for (let i = 0; i < tries; i++) {
-    try { return await getJSON1(url, ms); }
+    try { return await getJSON1(url, ms, noStore); }
     catch (e) { err = e; if (i < tries - 1) await new Promise(r => setTimeout(r, 700 * (i + 1))); }
   }
   throw new Error(err.message + (tries > 1 ? '（已重試 ' + tries + ' 次）' : ''));
@@ -1533,8 +1601,10 @@ const PIN_SVG = {
   u: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="12" rx="2"/><path d="M4 11h16M8 16v3m8-3v3"/></svg>',
   x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10h10l-3-3M17 14H7l3 3"/></svg>'
 };
+const DART_SVG = '<div class="dartpin"><svg viewBox="0 0 30 38" fill="none"><ellipse cx="15" cy="34.5" rx="7" ry="2.4" stroke="#181b22" stroke-opacity=".42" stroke-width="1.2"/><ellipse cx="15" cy="34.5" rx="3.2" ry="1.1" fill="#181b22" fill-opacity=".35"/><path d="M15 34.5V26.5" stroke="#cbd5e1" stroke-width="1.8" stroke-linecap="round"/><path d="M15 26.5V15.5" stroke="#181b22" stroke-width="3.6" stroke-linecap="round"/><path d="M15 26V16" stroke="#94a3b8" stroke-width="1.1" stroke-linecap="round"/><path d="M15 3.5L9.5 8.5V15.5L15 13L20.5 15.5V8.5L15 3.5Z" fill="#14171e" stroke="#f8fafc" stroke-width="1.2" stroke-linejoin="round"/><path d="M15 4V13" stroke="#94a3b8" stroke-width="1"/></svg></div>';
 const pinIcon = (cls, txt) => {
-  if (cls === 'o' || cls === 'd') return L.divIcon({ className: '', html: `<div class="mpin ${cls}"></div>`, iconSize: cls === 'd' ? [18, 18] : [14, 14], iconAnchor: cls === 'd' ? [9, 9] : [7, 7] });
+  if (cls === 'o') return L.divIcon({ className: '', html: DART_SVG, iconSize: [30, 38], iconAnchor: [15, 34] });
+  if (cls === 'd') return L.divIcon({ className: '', html: '<div class="mpin d"></div>', iconSize: [18, 18], iconAnchor: [9, 9] });
   return L.divIcon({ className: '', html: `<div class="mpin ${cls}"><span>${esc(txt)}</span></div>`, iconSize: null, iconAnchor: [24, 12] });
 };
 const hudPin = (stepNum, r) => L.divIcon({
@@ -1666,7 +1736,8 @@ function setView(v) {
 }
 /* ---------- 導航到上車站：只在按下導航時才持續定位，結束導航或離開就停止（省電） ---------- */
 let navId = null, navLast = 0, navMarker = null, navLine = null, lastBounds = null;
-const arrowIcon = L.divIcon({ className: '', html: '<div class="navpuck"><div class="navarrow"><div class="navcone"></div></div><div class="navdot"></div></div>', iconSize: [44, 44], iconAnchor: [22, 22] });
+const VANE_SVG = '<div class="vanepuck"><div class="navarrow"><svg viewBox="0 0 28 28" fill="none"><path d="M14 2L23.5 23.5L14 18.8L4.5 23.5L14 2Z" fill="#14171e" stroke="#ffffff" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 4.5V18.2" stroke="#cbd5e1" stroke-width="1.2" stroke-linecap="round"/></svg></div></div>';
+const arrowIcon = L.divIcon({ className: '', html: VANE_SVG, iconSize: [34, 34], iconAnchor: [17, 17] });
 let hSin = 0, hCos = 1, hInit = false, hLast = 0, hShown = null, hCum = 0, gpsMoving = false, cmpOn = false, cmpTimer = null;
 function setArrow(deg) {
   const el = navMarker && navMarker.getElement(), a = el && el.querySelector('.navarrow'); if (a) a.style.transform = 'rotate(' + deg + 'deg)';
@@ -1766,7 +1837,7 @@ function setPoint(which, lat, lng, label, gps) {
   if (b.length === 1) map.setView(b[0], Math.max(map.getZoom(), 15));
   else map.fitBounds(b, { padding: [40, 40] });
   refreshGo();
-  if (which === 'd' || !gps) openBox();
+  if (which === 'd' || !gps) { openBox(); if (which === 'd') expandHome(); }
 }
 function syncX(which) {
   const el = which === 'o' ? $('#qO') : $('#qD');
@@ -1919,11 +1990,11 @@ async function pool(items, n, fn, onDone, stop) {
     while (i < items.length && !(stop && stop())) { const k = items[i++]; await fn(k); if (onDone) onDone(); }
   }));
 }
-async function fetchEta(key, store) {
+async function fetchEta(key, store, noStore) {
   const p = key.split('|');
   try {
-    if (p[0] === 'k') store.set(key, (await getJSON(`${KMB}/route-eta/${encodeURIComponent(p[1])}/${encodeURIComponent(p[2])}`, SPEED.etaMs, 1)).data);
-    else store.set(key, (await getJSON(`${CTB}/eta/CTB/${encodeURIComponent(p[1])}/${encodeURIComponent(p[2])}`, SPEED.etaMs, 1)).data);
+    if (p[0] === 'k') store.set(key, (await getJSON(`${KMB}/route-eta/${encodeURIComponent(p[1])}/${encodeURIComponent(p[2])}`, SPEED.etaMs, 1, !!noStore)).data);
+    else store.set(key, (await getJSON(`${CTB}/eta/CTB/${encodeURIComponent(p[1])}/${encodeURIComponent(p[2])}`, SPEED.etaMs, 1, !!noStore)).data);
   } catch (e) { store.set(key, null); }
 }
 
@@ -2039,15 +2110,30 @@ async function runSearch(boost) {
       const w1 = x => Math.round(x.ev.legs[0].wait / 60000);
       const pen = x => x.ev.legs.reduce((a, l) => { const w = Math.max(0, l.wait / 60000); return a + w + w * w / 20; }, 0);
       const trWalk = x => x.ev.legs.slice(0, -1).reduce((a, l) => a + (l.walkAfter || 0), 0);
-      /* 去除重複：同一組路線（例如都是 8P 轉 116），只保留總時間最短的一個；總時間相同時優先保留轉乘步行較少者（如原站轉車），再看候車扣分 */
-      const sigOf = x => x.plan.legs.map(l => l.r.canon || l.r.id).join('>');
+      const walkAll = x => (x.ev.walkO || 0) + x.ev.legs.reduce((a, l) => a + (l.walkAfter || 0), 0);
+      /* 去除重複：路線號次序相同、且每程實際上車站與落車站各自相距 800 米內（合併聯營及同線特別班次，同時唔會誤併九巴 1 號與城巴 1 號） */
+      const sameCorridor = (a, b) => a.plan.legs.length === b.plan.legs.length && a.plan.legs.every((la, k) => {
+        const lb = b.plan.legs[k];
+        if (la.r.route !== lb.r.route) return false;
+        const sa1 = nt.stops.get(la.r.stops[la.i]), sb1 = nt.stops.get(lb.r.stops[lb.i]);
+        const sa2 = nt.stops.get(la.r.stops[la.j]), sb2 = nt.stops.get(lb.r.stops[lb.j]);
+        return sa1 && sb1 && sa2 && sb2 && hav(sa1.lat, sa1.lng, sb1.lat, sb1.lng) < 800 && hav(sa2.lat, sa2.lng, sb2.lat, sb2.lng) < 800;
+      });
+      const betterPlan = (x, c) => {
+        const rx = rnd(x.ev), rc = rnd(c.ev);
+        if (rx !== rc) return rx < rc;
+        if (trWalk(x) !== trWalk(c)) return trWalk(x) < trWalk(c);
+        if (walkAll(x) !== walkAll(c)) return walkAll(x) < walkAll(c);
+        return pen(x) < pen(c);
+      };
       const dedupe = arr => {
-        const m = new Map();
+        const out = [];
         for (const x of arr) {
-          const k = sigOf(x), c = m.get(k);
-          if (!c || rnd(x.ev) < rnd(c.ev) || (rnd(x.ev) === rnd(c.ev) && (trWalk(x) < trWalk(c) || (trWalk(x) === trWalk(c) && pen(x) < pen(c))))) m.set(k, x);
+          const idx = out.findIndex(c => sameCorridor(x, c));
+          if (idx < 0) out.push(x);
+          else if (betterPlan(x, out[idx])) out[idx] = x;
         }
-        arr.splice(0, arr.length, ...m.values());
+        arr.splice(0, arr.length, ...out);
       };
       dedupe(D); dedupe(T);
       const tolOf = base => Math.min(3, Math.max(1, Math.round(base * 0.05)));
@@ -2096,7 +2182,7 @@ async function runSearch(boost) {
       shownD = Math.min(D.length, 5); shownT = Math.min(T2.length, 10); selectedIdx = -1;
       searchState = { now, net: nt, store, oNear, dNear, showFn: show };
       renderResults(!final);
-      if (final) setView('results');
+      if (final) { setView('results'); saveSession(); }
       const dropped = drops.nodata + drops.nobus + drops.nochain;
       const nEst = current.filter(x => x.ev.est).length;
       setStatus((final ? `完成（${hkTime(Date.now())}）。` : '先顯示直達路線，正在搜尋轉乘方案…　') +
@@ -2270,13 +2356,15 @@ async function runSearch(boost) {
         for (let n = 0; n < Ls.length - 1; n++) trPr.push([sg(Ls[n], Ls[n].j), sg(Ls[n + 1], Ls[n + 1].i)]);
         odPr.push([pts.o, sg(Ls[0], Ls[0].i)], [sg(Ls[Ls.length - 1], Ls[Ls.length - 1].j), pts.d]); }
       await prefetchWalk(trPr.concat(odPr), '查詢最有希望方案的步行距離');
+      ctx.now = Date.now(); // 用最新時間精算，避免搜尋過程耗時令 6 分步行配到 5 分班次
       const deadWalk = new Set();
       for (const x of top) {
         const L0 = x.plan.legs[0];
-        const ev = (x.plan.legs.length === 1 && isKmb(L0.r) && store.has(boardKey(L0))) ? evalDirectKmb(L0.r, oNear, dNear, ctx) : evalPlan(x.plan, ctx);
-        if (ev.drop === 'walk') deadWalk.add(x);
+        const isKmbD = x.plan.legs.length === 1 && isKmb(L0.r) && store.has(boardKey(L0));
+        const ev = isKmbD ? evalDirectKmb(L0.r, oNear, dNear, ctx) : evalPlan(x.plan, ctx);
+        if (ev.drop === 'walk' || ev.drop === 'nobus') deadWalk.add(x);
         else if (!ev.drop) {
-          if (x.plan.legs.length > 1) { const ra = refineAlight(x.plan, ev, dNear, ctx); x.plan = ra.plan; x.ev = ra.ev; }
+          if (!isKmbD) { const ra = refineAlight(x.plan, ev, dNear, ctx); x.plan = ra.plan; x.ev = ra.ev; }
           else x.ev = ev;
         }
       }
@@ -2497,6 +2585,7 @@ function routeActive(r, nowMin, horizon) {
   const q = routeWindows(r);
   if (!q) {
     if (nowMin >= 60 && nowMin <= 315) return /^N/i.test(r.route);
+    if (nowMin >= 390 && nowMin <= 1350 && /^N/i.test(r.route)) return false; // 日間 06:30–22:30 無時間表的 N 線視為未開出
     return true;
   }
   for (const [, s0, e0] of q) for (const off of [-1440, 0, 1440]) if (s0 + off <= nowMin + horizon && e0 + off >= nowMin - 10) return true;
@@ -2865,11 +2954,11 @@ async function routeGeoParts(gid) {
 function traceOfficialParts(parts, P) {
   if (!parts || !parts.length || P.length < 2) return null;
   const denseParts = parts.map(a => densify(a, 35));
-  const nodes = [], adj = [], keyMap = new Map();
+  const nodes = [], adjF = [], adjR = [], adjU = [], keyMap = new Map();
   const nodeOf = (lat, lng) => {
-    const k = Math.round(lat * 2e4) + ',' + Math.round(lng * 2e4); // 約 5 米內共用交點
+    const k = Math.round(lat * 2e4) + ',' + Math.round(lng * 2e4);
     let id = keyMap.get(k);
-    if (id === undefined) { id = nodes.length; nodes.push([lat, lng]); adj.push([]); keyMap.set(k, id); }
+    if (id === undefined) { id = nodes.length; nodes.push([lat, lng]); adjF.push([]); adjR.push([]); adjU.push([]); keyMap.set(k, id); }
     return id;
   };
   for (const line of denseParts) {
@@ -2878,7 +2967,8 @@ function traceOfficialParts(parts, P) {
       const cur = nodeOf(line[i][0], line[i][1]);
       if (cur === prev) continue;
       const w = hav(nodes[prev][0], nodes[prev][1], nodes[cur][0], nodes[cur][1]);
-      adj[prev].push([cur, w]); adj[cur].push([prev, w]);
+      adjF[prev].push([cur, w]); adjR[cur].push([prev, w]);
+      adjU[prev].push([cur, w]); adjU[cur].push([prev, w]);
       prev = cur;
     }
   }
@@ -2894,7 +2984,7 @@ function traceOfficialParts(parts, P) {
   const snaps = P.map(snap);
   const avgSnap = snaps.reduce((a, x) => a + x.d, 0) / snaps.length;
   if (avgSnap > 150) return null;
-  const shortest = (s, t, lim) => {
+  const shortest = (adj, s, t, lim) => {
     if (s === t) return { len: 0, path: [nodes[s]] };
     const dist = new Float64Array(nodes.length).fill(Infinity);
     const par = new Int32Array(nodes.length).fill(-1);
@@ -2915,17 +3005,25 @@ function traceOfficialParts(parts, P) {
     path.reverse();
     return { len: dist[t], path };
   };
-  const coords = [];
-  let okSegs = 0;
-  for (let k = 1; k < P.length; k++) {
-    const d = hav(P[k - 1].lat, P[k - 1].lng, P[k].lat, P[k].lng);
-    const lim = Math.max(800, 2.4 * d + 600);
-    const sp = shortest(snaps[k - 1].i, snaps[k].i, lim);
-    if (!sp) return null; // 有相鄰站繞路過遠或斷開：放棄此候選形狀，試另一個方向或退回後備
-    if (coords.length) coords.push(...sp.path.slice(1)); else coords.push(...sp.path);
-    okSegs++;
-  }
-  return { coords, avg: avgSnap, okSegs };
+  // 優先嚴格跟住官方線段的單行方向（正向／整條反向），唔准倒車抄捷徑（修正 116 堅拿道西逆線異形）
+  const runDir = (adj, allowU) => {
+    const coords = []; let totalLen = 0, usedU = 0;
+    for (let k = 1; k < P.length; k++) {
+      const d = hav(P[k - 1].lat, P[k - 1].lng, P[k].lat, P[k].lng);
+      const lim = Math.max(1200, 3.0 * d + 800);
+      let sp = shortest(adj, snaps[k - 1].i, snaps[k].i, lim);
+      if (!sp && allowU) { sp = shortest(adjU, snaps[k - 1].i, snaps[k].i, Math.max(900, 2.4 * d + 600)); if (sp) usedU++; }
+      if (!sp) return null;
+      totalLen += sp.len;
+      if (coords.length) coords.push(...sp.path.slice(1)); else coords.push(...sp.path);
+    }
+    return { coords, avg: avgSnap, totalLen, usedU };
+  };
+  const rF = runDir(adjF, false), rR = runDir(adjR, false);
+  if (rF && rR) return rF.totalLen <= rR.totalLen ? rF : rR;
+  if (rF) return rF;
+  if (rR) return rR;
+  return runDir(adjF, true) || runDir(adjR, true);
 }
 function densify(c, maxM) {   // 讓形狀上每兩個點相距不超過 maxM 米，貼站時才準確
   const out = [c[0]];
@@ -3086,7 +3184,7 @@ function despur(c) {
 async function selectResult(idx) {
   const item = current[idx]; if (!item) return;
   const { ev } = item, nt = searchState.net;
-  selectedIdx = idx;
+  selectedIdx = idx; saveSession();
   document.querySelectorAll('.res').forEach(e => e.setAttribute('aria-selected', String(+e.dataset.idx === idx)));
   setView('detail');
   const sel = document.querySelector('.res[aria-selected="true"]'); if (sel) sel.scrollIntoView({ block: 'nearest' });
@@ -3154,9 +3252,9 @@ async function loadEta() {
   try {
     let list;
     if (isKmb(r)) {   // 九巴：只查這個站這條路線，不用查整條路線
-      const d = (await getJSON(`${KMB}/eta/${r.stops[i]}/${encodeURIComponent(r.route)}/${r.st}`, 8000, 1)).data || [];
+      const d = (await getJSON(`${KMB}/eta/${r.stops[i]}/${encodeURIComponent(r.route)}/${r.st}`, 8000, 1, true)).data || [];
       list = d.filter(x => x.eta && x.dir === r.bound.kmb).map(x => ({ t: Date.parse(x.eta), rmk: x.rmk_tc || '' })).filter(x => isFinite(x.t)).sort((a, b) => a.t - b.t);
-    } else { const st = new Map(); await fetchEta(boardKey({ r, i }), st); list = etaAt(r, i, st); }
+    } else { const st = new Map(); await fetchEta(boardKey({ r, i }), st, true); list = etaAt(r, i, st); }
     const now = Date.now();
     $('#etaBody').innerHTML = (list && list.length)
       ? list.slice(0, 4).map(x => { const m = Math.max(0, Math.round((x.t - now) / 60000)); return `<div style="font-size:18px;margin:4px 0"><b>${m === 0 ? '即將到達' : m + ' 分鐘'}</b>${x.rmk && x.rmk.indexOf('原定') >= 0 ? '<span class="hint">（原定班次）</span>' : ''}</div>`; }).join('') + `<div class="hint">更新時間 ${new Date().toLocaleTimeString('zh-HK')}</div>`
@@ -3485,7 +3583,7 @@ try { savedHome = JSON.parse(localStorage.getItem(HOME_KEY) || 'null'); } catch 
 function syncHomeUi() {
   const ok = !!(savedHome && isFinite(savedHome.lat) && isFinite(savedHome.lng));
   $('#goHome').classList.toggle('has-home', ok);
-  $('#homeStat').textContent = ok ? savedHome.label : '未設定';
+  $('#homeStat').textContent = (ok ? savedHome.label : '未設定') + ' ›';
   $('#clrHomeBtn').hidden = !ok;
 }
 function saveHome(h) {
@@ -3537,26 +3635,45 @@ $('#reloadRoutes').onclick = async () => {
   finally { btn.disabled = false; }
 };
 
-/* ---- 輕量刷新班次（#refEta）：只重查目前顯示中方案的實時到站（約 0.5–1 秒）＋每 30 秒本地倒數更新 ---- */
+/* ---- 輕量刷新班次（#refEta）：清快取＋no-store 重查最新 ETA，重排方案與標籤；30 秒本地倒數只如實倒數，唔亂換班次 ---- */
 async function refreshVisibleEtas() {
-  if (!current || !current.length || !searchState || !searchState.store) return;
+  if (!current || !current.length || !searchState || !searchState.net) return;
   const btn = $('#refEta'); btn.classList.add('spin'); btn.disabled = true;
   try {
-    const nt = searchState.net, store = searchState.store;
+    const nt = searchState.net, store = searchState.store || (searchState.store = new Map());
     const vis = current.slice(0, shownD).concat(current.slice(nDirect, nDirect + shownT)).slice(0, 12);
     const ks = [...new Set(vis.flatMap(x => x.plan.legs.map(boardKey)))];
-    await pool(ks, 10, k => fetchEta(k, store));
-    store.flow = null; store.sched = null;
+    await pool(ks, 10, k => fetchEta(k, store, true));
+    store.by = null; store.cby = null; store.flow = null; store.sched = null;
     const now = Date.now(); searchState.now = now;
     const rCtx = { now, store, stops: nt.stops, o: pts.o, d: pts.d };
-    for (const x of vis) {
-      const L0 = x.plan.legs[0];
-      const nev = (x.plan.legs.length === 1 && isKmb(L0.r) && store.has(boardKey(L0)))
-        ? evalDirectKmb(L0.r, searchState.oNear, searchState.dNear, rCtx)
-        : evalPlan(x.plan, rCtx);
-      if (!nev.drop) x.ev = nev;
-    }
-    renderResults(false);
+    const aliveD = [], aliveT = [];
+    current.forEach((x, idx) => {
+      const isDir = idx < nDirect;
+      if (vis.includes(x)) {
+        const L0 = x.plan.legs[0];
+        const nev = (x.plan.legs.length === 1 && isKmb(L0.r) && store.has(boardKey(L0)) && searchState.oNear && searchState.dNear)
+          ? evalDirectKmb(L0.r, searchState.oNear, searchState.dNear, rCtx)
+          : evalPlan(x.plan, rCtx);
+        if (nev.drop) return; // 班次已開走或不再符合條件，刷新後移除
+        x.ev = nev;
+      }
+      (isDir ? aliveD : aliveT).push(x);
+    });
+    const rndM = e => Math.round(e.totalSec / 60);
+    aliveD.sort((a, b) => rndM(a.ev) - rndM(b.ev));
+    aliveT.sort((a, b) => rndM(a.ev) - rndM(b.ev));
+    const bestD = aliveD.length ? rndM(aliveD[0].ev) : null;
+    const bestDW = aliveD.length ? Math.round(aliveD[0].ev.waitTotal / 60000) : null;
+    aliveD.forEach((x, i) => { x.tag = i === 0 ? '最快直達' : ''; });
+    aliveT.forEach(x => {
+      if (bestD === null) { x.tag = ''; return; }
+      const dt = rndM(x.ev) - bestD, ws = bestDW - Math.round(x.ev.waitTotal / 60000);
+      x.tag = dt < 0 ? ('快 ' + (-dt) + ' 分') : (dt === 0 ? ('少等 ' + ws + ' 分') : ('少等 ' + ws + ' 分 · 慢 ' + dt + ' 分'));
+    });
+    current = aliveD.concat(aliveT); nDirect = aliveD.length;
+    shownD = Math.min(aliveD.length, Math.max(5, shownD)); shownT = Math.min(aliveT.length, Math.max(10, shownT));
+    renderResults(false); saveSession();
     toast('已刷新實時到站（' + hkTime(now) + '）');
   } catch (e) { toast('刷新失敗，請稍後再試'); }
   finally { btn.classList.remove('spin'); btn.disabled = false; }
@@ -3573,9 +3690,107 @@ setInterval(() => {
     if (!f || !f.board) continue;
     const nm = Math.max(0, Math.round((f.board.t - now) / 60000));
     if (nm !== f.nextMin) { f.nextMin = nm; changed = true; }
+    if (f.next2Min != null && f._n2t) {
+      const nm2 = Math.max(0, Math.round((f._n2t - now) / 60000));
+      if (nm2 !== f.next2Min) { f.next2Min = nm2; changed = true; }
+    }
   }
   if (changed) renderResults(false);
 }, 30000);
+
+/* ---- 25 分鐘搜尋狀態記憶還原（切去其他 App 被系統回收分頁時自動還原結果與地圖） ---- */
+const SESS_KEY = 'chasebus_sess_v1';
+function packItem(x) {
+  return {
+    tag: x.tag || '',
+    plan: { dO: x.plan.dO, dD: x.plan.dD, est: x.plan.est || 0, legs: x.plan.legs.map(l => ({ rid: l.r.id, i: l.i, j: l.j })) },
+    ev: {
+      walkO: x.ev.walkO, tEnd: x.ev.tEnd, est: x.ev.est, totalSec: x.ev.totalSec, transfers: x.ev.transfers, waitTotal: x.ev.waitTotal,
+      legs: x.ev.legs.map(l => ({ rid: l.r.id, i: l.i, j: l.j, board: l.board, arrive: l.arrive, wait: l.wait, est: l.est, synth: l.synth, tight: !!l.tight, nextMin: l.nextMin, next2Min: l.next2Min, _n2t: l._n2t || null, nStops: l.nStops, walkAfter: l.walkAfter }))
+    },
+    alts: (x.alts || []).map(packItem)
+  };
+}
+function unpackItem(raw, rMap) {
+  const legsP = raw.plan.legs.map(l => { const r = rMap.get(l.rid); return r ? { r, i: l.i, j: l.j } : null; });
+  const legsE = raw.ev.legs.map(l => { const r = rMap.get(l.rid); return r ? { ...l, r } : null; });
+  if (legsP.some(x => !x) || legsE.some(x => !x)) return null;
+  return {
+    tag: raw.tag || '',
+    plan: { dO: raw.plan.dO, dD: raw.plan.dD, est: raw.plan.est || 0, legs: legsP },
+    ev: { ...raw.ev, legs: legsE },
+    alts: (raw.alts || []).map(a => unpackItem(a, rMap)).filter(Boolean)
+  };
+}
+function saveSession() {
+  if (!current || !current.length || !pts.o || !pts.d) return;
+  try {
+    const data = {
+      t: Date.now(), now: searchState ? searchState.now : Date.now(),
+      o: { lat: pts.o.lat, lng: pts.o.lng, label: pts.o.label, gps: !!pts.o.gps },
+      d: { lat: pts.d.lat, lng: pts.d.lng, label: pts.d.label },
+      nDirect, shownD, shownT, selectedIdx, view: document.body.dataset.view,
+      items: current.slice(0, 20).map(packItem)
+    };
+    localStorage.setItem(SESS_KEY, JSON.stringify(data));
+  } catch (e) { /* 忽略儲存上限 */ }
+}
+async function restoreSession() {
+  let raw = null;
+  try { raw = JSON.parse(localStorage.getItem(SESS_KEY) || 'null'); } catch (e) { return false; }
+  if (!raw || !raw.items || !raw.items.length || Date.now() - raw.t > 25 * 60000) return false;
+  try {
+    const nt = await loadDb();
+    const rMap = new Map(nt.routes.map(r => [r.id, r]));
+    const items = raw.items.map(x => unpackItem(x, rMap)).filter(Boolean);
+    if (!items.length) return false;
+    setPoint('o', raw.o.lat, raw.o.lng, raw.o.label, raw.o.gps);
+    setPoint('d', raw.d.lat, raw.d.lng, raw.d.label);
+    current = items; nDirect = Math.min(raw.nDirect || 0, items.length);
+    shownD = Math.min(nDirect, raw.shownD || 5); shownT = Math.min(items.length - nDirect, raw.shownT || 10);
+    selectedIdx = raw.selectedIdx >= 0 && raw.selectedIdx < items.length ? raw.selectedIdx : -1;
+    const now = Date.now();
+    for (const x of current) {
+      const f = x.ev.legs[0];
+      if (f && f.board) f.nextMin = Math.max(0, Math.round((f.board.t - now) / 60000));
+    }
+    searchState = { now, net: nt, store: new Map(), oNear: nearStops(nt.stops, pts.o.lat, pts.o.lng, SPEED.rO), dNear: nearStops(nt.stops, pts.d.lat, pts.d.lng, SPEED.rD) };
+    renderResults(false);
+    if (selectedIdx >= 0 && (raw.view === 'detail' || raw.view === 'map')) selectResult(selectedIdx);
+    else setView('results');
+    return true;
+  } catch (e) { return false; }
+}
+
+/* ---- 單膠囊初始介面展開／收起控制 ---- */
+function expandHome(focusEl) {
+  $('#homeBox').classList.add('expanded');
+  document.body.classList.add('home-exp');
+  if (focusEl) setTimeout(() => focusEl.focus(), 30);
+}
+function collapseHome() {
+  if ($('#qD').value.trim()) $('#miniTrigger').textContent = $('#qD').value.trim();
+  else $('#miniTrigger').textContent = '想去邊？';
+  $('#miniTrigger').classList.toggle('has-val', !!$('#qD').value.trim());
+  $('#homeBox').classList.remove('expanded', 'typing');
+  document.body.classList.remove('home-exp', 'typing');
+}
+$('#miniTrigger').onclick = () => expandHome($('#qD'));
+$('#miniHome').onclick = () => $('#goHome').click();
+$('#miniRoute').onclick = () => $('#goRoute').click();
+$('#miniMapD').onclick = () => startPick('d');
+
+/* ---- 背景清理舊版 IndexedDB 路線形狀孤兒快取（rg: / rg2:） ---- */
+setTimeout(async () => {
+  try {
+    const d = await idb();
+    const tx = d.transaction('kv', 'readwrite'), os = tx.objectStore('kv');
+    const req = os.getAllKeys();
+    req.onsuccess = () => {
+      for (const k of (req.result || [])) if (typeof k === 'string' && (k.startsWith('rg:') || k.startsWith('rg2:'))) os.delete(k);
+    };
+  } catch (e) { /* 忽略 */ }
+}, 4000);
 
 /* ---- 最近搜尋紀錄（最多 5 個終點，存於 localStorage，點開終點欄未打字時直接列出） ---- */
 const REC_KEY = 'chasebus_recent_v1';
@@ -3618,7 +3833,7 @@ $('#qO').addEventListener('focus', () => setTyping(true));
 $('#qD').addEventListener('focus', () => setTyping(true));
 $('#qO').addEventListener('blur', () => setTyping(false));
 $('#qD').addEventListener('blur', () => setTyping(false));
-map.on('click', () => { if (!pickMode) { $('#qO').blur(); $('#qD').blur(); $('#suO').hidden = true; $('#suD').hidden = true; setTyping(false); } });
+map.on('click', () => { if (!pickMode) { $('#qO').blur(); $('#qD').blur(); $('#suO').hidden = true; $('#suD').hidden = true; setTyping(false); if (document.body.dataset.view === 'home' && !pts.d) collapseHome(); } });
 $('#setClose').onclick = () => { cmpStop(); $('#settings').hidden = true; $('#settingsMask').hidden = true; };
 $('#locate').onclick = async () => {
   if (navMarker) { map.setView(navMarker.getLatLng(), Math.max(map.getZoom(), 16)); return; }
@@ -3723,7 +3938,7 @@ $('#copyDiag').onclick = copyDiag;
 
 /* ---------- 啟動：起點預設為目前位置，並在背景準備巴士資料 ---------- */
 syncX('o');
-useGpsAsOrigin(true).then(ok => { if (!ok && !pts.o) refreshGo(); });
+restoreSession().then(restored => { if (!restored) useGpsAsOrigin(true).then(ok => { if (!ok && !pts.o) refreshGo(); }); });
 loadDb().catch(() => { /* 搜索時會再顯示錯誤 */ });
 loadPed().catch(() => { /* 沒有暫存也沒關係 */ });
 setTimeout(() => {
