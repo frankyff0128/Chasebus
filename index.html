@@ -525,11 +525,12 @@ body.home-exp #locate{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 196px)
 .vanepuck .navarrow{width:28px;height:28px;transform-origin:50% 50%;transition:transform .16s linear;filter:drop-shadow(0 2px 5px rgba(0,0,0,.45))}
 .vanepuck svg{width:28px;height:28px;display:block}
 
-/* v19.0 新大嶼山巴士（綠）與港鐵巴士（紫）路線牌及 HUD 標記配色 */
+/* v19.1 新大嶼山巴士（綠）與港鐵巴士（黃）路線牌及 HUD 標記配色 */
 .res .rt.n,.rt.n{background:#16a34a;color:#fff}
-.res .rt.m,.rt.m{background:#7c3aed;color:#fff}
+.res .rt.m,.rt.m{background:#f5c518;color:#14171e}
+.res .rt.m[data-k]::after{background:rgba(20,23,30,.55)}
 .hudpin.n{border-left-color:#22c55e}
-.hudpin.m{border-left-color:#a78bfa}
+.hudpin.m{border-left-color:#f5c518}
 </style>
 </head>
 <body data-view="home">
@@ -540,7 +541,7 @@ body.home-exp #locate{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 196px)
 </div>
 <div id="envWarn" class="banner" hidden style="position:fixed;z-index:1300;left:12px;right:12px;top:70px"></div>
 <button type="button" class="fab" id="btnSet" aria-label="設定"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
-<div class="brand">追巴士<span class="ver">v19.0</span></div>
+<div class="brand">追巴士<span class="ver">v19.1</span></div>
 <button type="button" class="fab" id="locate" aria-label="回到目前位置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="7" stroke-opacity=".35"/></svg></button>
 
 <div id="homeBox" class="open">
