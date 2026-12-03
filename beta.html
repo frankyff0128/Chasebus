@@ -524,6 +524,12 @@ body.home-exp #locate{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 196px)
 .vanepuck{position:relative;width:34px;height:34px;display:flex;align-items:center;justify-content:center;pointer-events:none}
 .vanepuck .navarrow{width:28px;height:28px;transform-origin:50% 50%;transition:transform .16s linear;filter:drop-shadow(0 2px 5px rgba(0,0,0,.45))}
 .vanepuck svg{width:28px;height:28px;display:block}
+
+/* v19.0 新大嶼山巴士（綠）與港鐵巴士（紫）路線牌及 HUD 標記配色 */
+.res .rt.n,.rt.n{background:#16a34a;color:#fff}
+.res .rt.m,.rt.m{background:#7c3aed;color:#fff}
+.hudpin.n{border-left-color:#22c55e}
+.hudpin.m{border-left-color:#a78bfa}
 </style>
 </head>
 <body data-view="home">
@@ -534,7 +540,7 @@ body.home-exp #locate{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 196px)
 </div>
 <div id="envWarn" class="banner" hidden style="position:fixed;z-index:1300;left:12px;right:12px;top:70px"></div>
 <button type="button" class="fab" id="btnSet" aria-label="設定"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
-<div class="brand">追巴士<span class="ver">v18.9</span></div>
+<div class="brand">追巴士<span class="ver">v19.0</span></div>
 <button type="button" class="fab" id="locate" aria-label="回到目前位置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="7" stroke-opacity=".35"/></svg></button>
 
 <div id="homeBox" class="open">
@@ -629,6 +635,8 @@ body.home-exp #locate{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 196px)
 /* ============ 純計算部分（不碰畫面，方便單獨測試）BEGIN_LOGIC ============ */
 const KMB = 'https://data.etabus.gov.hk/v1/transport/kmb';
 const CTB = 'https://rt.data.gov.hk/v2/transport/citybus';
+const NLB = 'https://rt.data.gov.hk/v2/transport/nlb';
+const MTR_ETA = 'https://rt.data.gov.hk/v1/transport/mtr/bus/getSchedule';
 const WALK_M_PER_MIN = 75, DETOUR = 1.25, RIDE_SEC_PER_STOP = 90;
 const WAIT_EST = 360, WAIT_TR_EST = 210; // 粗略篩選時，首程假設等 6 分鐘，轉乘假設等 3.5 分鐘（最後結果全部用實時資料）
 const TRANSFER_BUF_MS = 2 * 60000; // 轉乘安全空隙：2 分鐘（只用於轉乘班次，首程不用） // 轉乘空隙：下車步行到轉乘站後，最少要多 3 分鐘才有下一班車
@@ -757,8 +765,10 @@ function ctbDb(list, rs, stopInfo) {
   }
   return { routes, stops };
 }
-function mergeDb(a, b) {
-  return { routes: a.routes.concat(b.routes), stops: Object.assign({}, a.stops, b.stops) };
+function mergeDb(...dbs) {
+  const routes = [], stops = {};
+  for (const d of dbs) { if (!d) continue; if (d.routes) routes.push(...d.routes); if (d.stops) Object.assign(stops, d.stops); }
+  return { routes, stops };
 }
 
 /* 建立路線網絡。route.stops = 有座標的車站 id；route.pos = 它在官方站序中的位置（0 起算） */
@@ -785,6 +795,7 @@ function buildNet(db) {
     }
     routes.push({
       id: r.id, route: r.route, co: cos, main, stopsByCo: r.stops, bound: r.bound, st: r.st,
+      nlbId: r.nlbId || null, fares: r.fares || null,
       orig: r.orig, dest: r.dest, stops: ids, pos, cum, sIdx: ids.map(x => sidx.get(x))
     });
   }
@@ -851,7 +862,7 @@ function findDirect(routes, oNear, dNear) {
       const mk = (b, alt) => ({ legs: [{ r, i: b.i, j: b.j }], dO: b.dO, dD: b.dD, est: b.est + WAIT_EST, alt });
       res.push(mk(best, false));
       // 城巴要逐站查到站時間：最佳上車站查不到或趕不上時，再試另外兩個上車站
-      if (!isKmb(r)) [...byI.values()].filter(b => b.i !== best.i).sort((a, b) => a.est - b.est).slice(0, 2).forEach(b => res.push(mk(b, true)));
+      if (!isWholeEta(r)) [...byI.values()].filter(b => b.i !== best.i).sort((a, b) => a.est - b.est).slice(0, 2).forEach(b => res.push(mk(b, true)));
     }
   }
   res.sort((a, b) => a.est - b.est);
@@ -1008,20 +1019,47 @@ function sampleIdx(i, j, g) {
   return out;
 }
 const isKmb = r => r.co[0] === 'kmb';
+const isCtb = r => r.co[0] === 'ctb';
+const isNlb = r => r.co[0] === 'nlb';
+const isMtr = r => r.co[0] === 'mtr';
+const isWholeEta = r => isKmb(r) || isMtr(r); // 九巴及港鐵巴士一次請求返回全線所有站
+const coLabel = r => isKmb(r) ? '九巴' : isCtb(r) ? '城巴' : isNlb(r) ? '嶼巴' : '港鐵巴士';
+const coFam = r => isKmb(r) ? 'KMB' : isCtb(r) ? 'CTB' : isNlb(r) ? 'NLB' : 'MTR';
+const coCls = r => isKmb(r) ? '' : isCtb(r) ? ' c' : isNlb(r) ? ' n' : ' m';
 function boardKey(L) {
   const r = L.r;
-  return isKmb(r) ? 'k|' + r.route + '|' + r.st : 'c|' + r.stopsByCo.ctb[r.pos[L.i]] + '|' + r.route;
+  if (isKmb(r)) return 'k|' + r.route + '|' + r.st;
+  if (isMtr(r)) return 'm|' + r.route;
+  if (isNlb(r)) return 'n|' + r.nlbId + '|' + String(r.stopsByCo.nlb[r.pos[L.i]]).replace(/^nlb:/, '');
+  return 'c|' + r.stopsByCo.ctb[r.pos[L.i]] + '|' + r.route;
 }
 function legKeys(L) {
   const r = L.r;
-  if (isKmb(r)) return ['k|' + r.route + '|' + r.st];
+  if (isWholeEta(r)) return [boardKey(L)];
   const g = Math.max(CTB_GAP, Math.ceil((L.j - L.i) / Math.max(1, SPEED.ctbSampleMax - 1)));
-  return sampleIdx(L.i, L.j, g).map(p => 'c|' + r.stopsByCo.ctb[r.pos[p]] + '|' + r.route);
+  return sampleIdx(L.i, L.j, g).map(p => boardKey({ r, i: p }));
 }
 function planKeys(plan) {
   const ks = [];
   for (const L of plan.legs) for (const k of legKeys(L)) ks.push(k);
   return ks;
+}
+function parseMtrSchedule(j, fetchedAt) {
+  const stops = new Map();
+  for (const bs of (j && j.busStop ? j.busStop : [])) {
+    const sid = String(bs.busStopId || '');
+    if (!sid) continue;
+    const arr = [];
+    for (const b of (bs.bus || [])) {
+      const aSec = parseInt(b.arrivalTimeInSecond, 10), dSec = parseInt(b.departureTimeInSecond, 10);
+      let sec = (isFinite(aSec) && aSec >= 0 && aSec < 100000) ? aSec : ((isFinite(dSec) && dSec >= 0 && dSec < 100000) ? dSec : null);
+      if (sec === null) continue;
+      arr.push({ t: fetchedAt + sec * 1000, rmk: String(b.isScheduled) === '1' ? '原定班次' : (b.busRemark || ''), src: 'mtr' });
+    }
+    arr.sort((x, y) => x.t - y.t);
+    stops.set(sid, arr);
+  }
+  return stops;
 }
 /* 一程巴士在第 p 個站的到站列表（按時間排好）。沒有取得資料時回傳 null */
 function etaAtRaw(r, p, store) {
@@ -1033,6 +1071,31 @@ function etaAtRaw(r, p, store) {
     let by = store.by.get(bk);
     if (!by) { by = etaBySeq(data, r.bound.kmb, r.st); store.by.set(bk, by); }
     return by.get(r.pos[p] + 1) || [];
+  }
+  if (isMtr(r)) {
+    const key = 'm|' + r.route, data = store.get(key);
+    if (!data) return null;
+    if (!store.mby) store.mby = new Map();
+    let stops = store.mby.get(key);
+    if (!stops || stops._d !== data) { stops = parseMtrSchedule(data.j, data.t); stops._d = data; store.mby.set(key, stops); }
+    const rawId = String(r.stopsByCo.mtr[r.pos[p]]).replace(/^mtr:/, '');
+    return stops.get(rawId) || [];
+  }
+  if (isNlb(r)) {
+    const nkey = boardKey({ r, i: p }), data = store.get(nkey);
+    if (!data) return null;
+    if (!store.cby) store.cby = new Map();
+    const hit = store.cby.get(nkey);
+    if (hit && hit.d === data) return hit.out;
+    const out = [];
+    for (const x of data) {
+      if (!x.estimatedArrivalTime) continue;
+      const t = Date.parse(String(x.estimatedArrivalTime).replace(' ', 'T') + '+08:00');
+      if (isFinite(t)) out.push({ t, rmk: (String(x.noGPS) === '1' || String(x.departed) === '0') ? '原定班次' : (x.routeVariantName || ''), src: 'nlb' });
+    }
+    out.sort((a, b) => a.t - b.t);
+    store.cby.set(nkey, { d: data, out });
+    return out;
   }
   const ckey = 'c|' + r.stopsByCo.ctb[r.pos[p]] + '|' + r.route, data = store.get(ckey);
   if (!data) return null;
@@ -1154,7 +1217,7 @@ function extrapolate(m, i, j, cum, t0, listAt) {
    第一步只用已經查到的實時資料，不增加查詢。 */
 function rideTimes(r, i, last, t0, store) {
   const listAt = p => etaAt(r, p, store);
-  const m = isKmb(r) ? chainAll(listAt, i, last, r.cum, t0) : chainSparse(listAt, sampleIdx(i, last, CTB_GAP), r.cum, t0, 0.4);
+  const m = isWholeEta(r) ? chainAll(listAt, i, last, r.cum, t0) : chainSparse(listAt, sampleIdx(i, last, CTB_GAP), r.cum, t0, 0.4);
   let q = i, tq = t0;
   for (const [p, tp] of m) if (p > q) { q = p; tq = tp; }
   const stat = r.cum[q] - r.cum[i], fc = store.flow || (store.flow = new Map()), fk = r.id + '|' + i + '|' + last;
@@ -1175,8 +1238,8 @@ function chaseSearch(nt, store, ctx, oNear, dNear, maxRides, transferM) {
   const boardable = new Uint8Array(nt.slist.length);
   nt.routes.forEach((r, ri) => {
     if (nt.inactive && nt.inactive[ri]) return;
-    if (isKmb(r)) { if (store.get('k|' + r.route + '|' + r.st)) for (const x of r.sIdx) boardable[x] = 1; }
-    else for (let p = 0; p < r.stops.length; p++) if (store.get('c|' + r.stopsByCo.ctb[r.pos[p]] + '|' + r.route)) boardable[r.sIdx[p]] = 1;
+    if (isWholeEta(r)) { if (store.get(boardKey({ r, i: 0 }))) for (const x of r.sIdx) boardable[x] = 1; }
+    else for (let p = 0; p < r.stops.length; p++) if (store.get(boardKey({ r, i: p }))) boardable[r.sIdx[p]] = 1;
   });
   const dDest = new Map(), bestAt = new Map();
   for (const [id, d] of dNear) { const k = nt.sidx.get(id); if (k !== undefined) dDest.set(k, d); }
@@ -1233,7 +1296,7 @@ function chaseSearch(nt, store, ctx, oNear, dNear, maxRides, transferM) {
 /* 一程巴士從第 L.i 站（上車時間 t0）到第 L.j 站的到達時間。回傳 {t, est}；est 為 true 表示含推算 */
 function rideArrive(L, t0, store) {
   const r = L.r;
-  const m = isKmb(r)
+  const m = isWholeEta(r)
     ? chainAll(p => etaAt(r, p, store), L.i, L.j, r.cum, t0)
     : chainSparse(p => etaAt(r, p, store), sampleIdx(L.i, L.j, CTB_GAP), r.cum, t0, 0.4);
   if (m.has(L.j)) return { t: m.get(L.j), est: false };
@@ -1525,7 +1588,8 @@ async function updateRoutes(say) {
   if (changed.length) nc = await fetchCtbFor(changed, new Set(Object.keys(db.stops)));
   const newIds = new Set(nc.db.routes.map(r => r.id));
   const keepC = db.routes.filter(r => r.co[0] === 'ctb' && !removed.has(r.route) && !newIds.has(r.id));
-  const merged = { routes: k.routes.concat(keepC, nc.db.routes), stops: Object.assign({}, db.stops, k.stops, nc.db.stops) };
+  const keepExtra = db.routes.filter(r => r.co[0] === 'nlb' || r.co[0] === 'mtr');
+  const merged = { routes: k.routes.concat(keepC, nc.db.routes, keepExtra), stops: Object.assign({}, db.stops, k.stops, nc.db.stops) };
   net = buildNet(merged); dbPromise = Promise.resolve(net); dbInfo = { how: '剛更新路線資料', ctbErr: '' };
   await idbSet('db2', { t: Date.now(), db: merged, sig: nc.ok ? sig : cached.sig, chk: Date.now() });   // 城巴有路線沒更新成功，就保留舊指紋，下次再試
   setProg('');
@@ -1541,6 +1605,81 @@ async function checkRoutes() {
   finally { btn.disabled = false; }
 }
 
+/* 下載新大嶼山巴士（官方 v2 API，約 60–70 條路線，只需幾秒） */
+async function fetchNlbDb() {
+  setProg('正在下載大嶼山巴士路線資料…');
+  const rj = await getJSON(NLB + '/route.php?action=list', 30000, 2);
+  const list = rj.routes || [];
+  const stops = {}, routes = [];
+  let done = 0;
+  await pool(list, 8, async r => {
+    try {
+      const sj = await getJSON(`${NLB}/stop.php?action=list&routeId=${encodeURIComponent(r.routeId)}`, 20000, 2);
+      const arr = sj.stops || [];
+      if (arr.length < 2) return;
+      const sids = [], fares = [];
+      for (const s of arr) {
+        const lat = parseFloat(s.latitude), lng = parseFloat(s.longitude);
+        if (!isFinite(lat) || !isFinite(lng)) continue;
+        const pid = 'nlb:' + s.stopId;
+        stops[pid] = [s.stopName_c || s.stopName_e || String(s.stopId), lat, lng];
+        sids.push(pid);
+        const f = parseFloat(s.fare);
+        fares.push(isFinite(f) && f > 0 ? f : null);
+      }
+      if (sids.length < 2) return;
+      const parts = String(r.routeName_c || r.routeName_e || '').split('>').map(x => x.trim());
+      routes.push({
+        id: 'nlb|' + r.routeId, route: String(r.routeNo), nlbId: String(r.routeId), co: ['nlb'],
+        stops: { nlb: sids }, bound: { nlb: 'O' }, orig: parts[0] || '', dest: parts[1] || parts[0] || '', st: '1', fares
+      });
+    } catch (e) { /* 單條失敗略過 */ }
+  }, () => { done++; if (done % 15 === 0) setProg(`正在下載大嶼山巴士資料 ${done}／${list.length}…`); });
+  return { routes, stops };
+}
+/* 下載港鐵巴士（K 線，從 hkbus 路線表抽取 lrtfeeder，單次請求兼避開 opendata.mtr.com.hk 跨站限制） */
+async function fetchMtrDb() {
+  setProg('正在下載港鐵巴士路線資料…');
+  let j = null;
+  for (const u of SEC_URLS) { try { j = await getJSON(u, 180000, 1); break; } catch (e) { /* 試下一個 */ } }
+  if (!j || !j.routeList) return { routes: [], stops: {} };
+  const sList = j.stopList || {}, stops = {}, routes = [];
+  for (const e of Object.values(j.routeList)) {
+    if (!Array.isArray(e.co) || !e.co.includes('lrtfeeder')) continue;
+    const rawStops = e.stops && e.stops.lrtfeeder;
+    const dir = (e.bound && e.bound.lrtfeeder) || 'O';
+    if (!rawStops || rawStops.length < 2) continue;
+    const sids = [], fares = Array.isArray(e.fares) ? e.fares.map(x => { const v = parseFloat(x); return isFinite(v) && v > 0 ? v : null; }) : null;
+    for (const sid of rawStops) {
+      const info = sList[sid];
+      const lat = info && info.location ? parseFloat(info.location.lat) : NaN;
+      const lng = info && info.location ? parseFloat(info.location.lng) : NaN;
+      if (!isFinite(lat) || !isFinite(lng)) continue;
+      const pid = 'mtr:' + sid;
+      stops[pid] = [(info.name && (info.name.zh || info.name.en)) || sid, lat, lng];
+      sids.push(pid);
+    }
+    if (sids.length < 2) continue;
+    const id = 'mtr|' + e.route + '|' + dir + (e.serviceType && String(e.serviceType) !== '1' ? '|' + e.serviceType : '');
+    routes.push({
+      id, route: String(e.route), co: ['mtr'], stops: { mtr: sids }, bound: { mtr: dir },
+      orig: (e.orig && (e.orig.zh || e.orig.en)) || '', dest: (e.dest && (e.dest.zh || e.dest.en)) || '',
+      st: String(e.serviceType || '1'), fares
+    });
+  }
+  return { routes, stops };
+}
+async function ensureExtraOperators(cached) {
+  try {
+    const [nlb, mtr] = await Promise.all([fetchNlbDb().catch(() => ({ routes: [], stops: {} })), fetchMtrDb().catch(() => ({ routes: [], stops: {} }))]);
+    if (!nlb.routes.length && !mtr.routes.length) return;
+    const baseRoutes = cached.db.routes.filter(r => r.co[0] !== 'nlb' && r.co[0] !== 'mtr');
+    const merged = mergeDb({ routes: baseRoutes, stops: cached.db.stops }, nlb, mtr);
+    net = buildNet(merged); dbPromise = Promise.resolve(net);
+    await idbSet('db2', { ...cached, db: merged, v19: 1, chk: Date.now() });
+    setProg('');
+  } catch (e) { setProg(''); }
+}
 function loadDb(force) {
   if (dbPromise && !force) return dbPromise;
   dbPromise = (async () => {
@@ -1550,7 +1689,9 @@ function loadDb(force) {
       net = buildNet(cached.db);
       dbInfo = { how: '使用手機暫存（' + new Date(cached.t).toLocaleDateString('zh-HK') + ' 下載）', ctbErr: '' };
       setProg('');
-      if (!cached.chk || Date.now() - cached.chk > 864e5) setTimeout(() => updateRoutes(() => {}).catch(() => {}), 8000);   // 每日在背景檢查一次
+      // 舊暫存未含大嶼山巴士／港鐵巴士：背景自動補下載並合併，唔使重載全港九巴城巴
+      if (!cached.v19) setTimeout(() => ensureExtraOperators(cached), 1200);
+      else if (!cached.chk || Date.now() - cached.chk > 864e5) setTimeout(() => updateRoutes(() => {}).catch(() => {}), 8000);
       return net;
     }
     try {
@@ -1558,10 +1699,11 @@ function loadDb(force) {
       let c = { db: { routes: [], stops: {} }, ok: false, bad: 0 }, ctbErr = '';
       try { c = await fetchCtbDb(); } catch (e) { ctbErr = e.message; }
       if (!c.ok && !ctbErr) ctbErr = '城巴資料有 ' + c.bad + ' 項沒讀到';
-      const db = mergeDb(k, c.db);
+      const [nlb, mtr] = await Promise.all([fetchNlbDb().catch(() => ({ routes: [], stops: {} })), fetchMtrDb().catch(() => ({ routes: [], stops: {} }))]);
+      const db = mergeDb(k, c.db, nlb, mtr);
       net = buildNet(db);
       dbInfo = { how: '剛從官方介面下載', ctbErr };
-      if (c.ok) { try { await idbSet('db2', { t: Date.now(), db, sig: await routeSig().catch(() => null), chk: Date.now() }); } catch (e) { /* 存不了也沒關係 */ } }
+      if (c.ok) { try { await idbSet('db2', { t: Date.now(), db, sig: await routeSig().catch(() => null), chk: Date.now(), v19: 1 }); } catch (e) { /* 存不了也沒關係 */ } }
       setProg('');
       return net;
     } catch (e) {
@@ -1609,7 +1751,7 @@ const pinIcon = (cls, txt) => {
 };
 const hudPin = (stepNum, r) => L.divIcon({
   className: '',
-  html: `<div class="hudpin${isKmb(r) ? '' : ' c'}"><span class="hnum">${String(stepNum).padStart(2, '0')}</span><span class="hrt">${esc(r.route)}</span></div>`,
+  html: `<div class="hudpin${coCls(r)}"><span class="hnum">${String(stepNum).padStart(2, '0')}</span><span class="hrt">${esc(r.route)}</span></div>`,
   iconSize: [0, 0], iconAnchor: [0, 0]
 });
 /* 全程單一 60fps Canvas 2D 科技流動光軌：把各程串成單一條路徑，用 requestAnimationFrame 順滑繪製漸變光束，不疾格、縮放自動對位 */
@@ -1994,7 +2136,14 @@ async function fetchEta(key, store, noStore) {
   const p = key.split('|');
   try {
     if (p[0] === 'k') store.set(key, (await getJSON(`${KMB}/route-eta/${encodeURIComponent(p[1])}/${encodeURIComponent(p[2])}`, SPEED.etaMs, 1, !!noStore)).data);
-    else store.set(key, (await getJSON(`${CTB}/eta/CTB/${encodeURIComponent(p[1])}/${encodeURIComponent(p[2])}`, SPEED.etaMs, 1, !!noStore)).data);
+    else if (p[0] === 'm') {
+      const r = await withTimeout(fetch(MTR_ETA, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ language: 'zh', routeName: p[1] }), cache: noStore ? 'no-store' : undefined }), SPEED.etaMs);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      store.set(key, { t: Date.now(), j: await r.json() });
+    } else if (p[0] === 'n') {
+      const j = await getJSON(`${NLB}/stop.php?action=estimatedArrivals&routeId=${encodeURIComponent(p[1])}&stopId=${encodeURIComponent(p[2])}&language=zh`, SPEED.etaMs, 1, !!noStore);
+      store.set(key, j.estimatedArrivals || []);
+    } else store.set(key, (await getJSON(`${CTB}/eta/CTB/${encodeURIComponent(p[1])}/${encodeURIComponent(p[2])}`, SPEED.etaMs, 1, !!noStore)).data);
   } catch (e) { store.set(key, null); }
 }
 
@@ -2022,7 +2171,7 @@ async function runSearch(boost) {
     while (!dNear.size && rD < 1500) { rD = rD < 1000 ? 1000 : 1500; dNear = nearStops(nt.stops, pts.d.lat, pts.d.lng, rD); }
     // 已取消顯示起終點附近巴士站小圓點，保持地圖整潔
     if (!oNear.size || !dNear.size) {
-      setStatus((!oNear.size ? '起點附近 ' + rO : '終點附近 ' + rD) + ' 米內找不到九巴／龍運／城巴的巴士站。');
+      setStatus((!oNear.size ? '起點附近 ' + rO : '終點附近 ' + rD) + ' 米內找不到巴士站。');
       return;
     }
     if (dbInfo && dbInfo.ctbErr) setStatus('注意：' + dbInfo.ctbErr + '，這次的結果可能缺少城巴路線。');
@@ -2090,9 +2239,9 @@ async function runSearch(boost) {
     const bestBy = new Map(), dropBy = new Map(), report = [];
     for (const p of direct) {
       const L = p.legs[0], rid = L.r.id;
-      const ev = (isKmb(L.r) && store.has(boardKey(L))) ? evalDirectKmb(L.r, oNear, dNear, ctx) : evalPlan(p, ctx);
+      const ev = (isWholeEta(L.r) && store.has(boardKey(L))) ? evalDirectKmb(L.r, oNear, dNear, ctx) : evalPlan(p, ctx);
       const bs = nt.stops.get(L.r.stops[L.i]), as = nt.stops.get(L.r.stops[L.j]);
-      if (report.length < 40) report.push(`${isKmb(L.r) ? '九巴' : '城巴'} ${L.r.route} 往${L.r.dest}：「${bs.name}」${Math.round(p.dO)} 米上車 → 「${as.name}」${Math.round(p.dD)} 米下車　${ev.drop ? (ev.drop === 'nodata' ? '【查不到實時到站】' : '【趕不上班次或沒有班次】') : '【可乘】'}`);
+      if (report.length < 40) report.push(`${coLabel(L.r)} ${L.r.route} 往${L.r.dest}：「${bs.name}」${Math.round(p.dO)} 米上車 → 「${as.name}」${Math.round(p.dD)} 米下車　${ev.drop ? (ev.drop === 'nodata' ? '【查不到實時到站】' : '【趕不上班次或沒有班次】') : '【可乘】'}`);
       if (ev.drop) { if (!dropBy.has(rid)) dropBy.set(rid, ev); continue; }
       if (strict && ev.est) { drops.est++; continue; }
       const cur = bestBy.get(rid); if (!cur || ev.tEnd < cur.ev.tEnd) bestBy.set(rid, { plan: p, ev });
@@ -2258,7 +2407,7 @@ async function runSearch(boost) {
             nt.hubIdx = []; nt.slist.forEach((id, i) => { const st = nt.stops.get(id); if (st && re.test(st.name)) nt.hubIdx.push(i); });
           }
           const odDist = hav(pts.o.lat, pts.o.lng, pts.d.lat, pts.d.lng), maxDetour = odDist * 1.45 + 1500;
-          const fetchedRoute = r => isKmb(r) ? !!store.get('k|' + r.route + '|' + r.st) : r.stops.some((_, p) => store.get('c|' + r.stopsByCo.ctb[r.pos[p]] + '|' + r.route));
+          const fetchedRoute = r => isWholeEta(r) ? !!store.get(boardKey({ r, i: 0 })) : r.stops.some((_, p) => store.get(boardKey({ r, i: p })));
           for (const i of nt.hubIdx) {
             if (spots.has(i)) continue;
             const hs = nt.stops.get(nt.slist[i]);
@@ -2271,7 +2420,7 @@ async function runSearch(boost) {
           const r = nt.routes[ri]; let jd = -1;
           for (let j = k + 1; j < r.stops.length; j++) if (dNear.has(r.stops[j])) { jd = j; break; }
           if (jd < 0) continue;
-          (isKmb(r) ? [boardKey({ r, i: k })] : legKeys({ r, i: k, j: jd })).forEach(q => sk.push(q));
+          (isWholeEta(r) ? [boardKey({ r, i: k })] : legKeys({ r, i: k, j: jd })).forEach(q => sk.push(q));
         }
         keys.push(...[...new Set(sk)].filter(k => !fetched.has(k)).slice(0, SPEED.suppKeys));
         await getKeys(keys, '查詢新方案及候車較長的轉乘站的班次'); tm('逐步搜索與補查的班次（' + lastKeys + ' 項）');
@@ -2298,7 +2447,7 @@ async function runSearch(boost) {
           const r = nt.routes[ri]; let jd = -1;
           for (let j = k + 1; j < r.stops.length; j++) if (dNear.has(r.stops[j])) { jd = j; break; }
           if (jd < 0) continue;
-          (isKmb(r) ? [boardKey({ r, i: k })] : legKeys({ r, i: k, j: jd })).forEach(q => keys.push(q));
+          (isWholeEta(r) ? [boardKey({ r, i: k })] : legKeys({ r, i: k, j: jd })).forEach(q => keys.push(q));
         }
         const todo = [...new Set(keys)].filter(k => !fetched.has(k)).slice(0, SPEED.suppKeys);
         todoN = todo.length;
@@ -2361,7 +2510,7 @@ async function runSearch(boost) {
       const deadWalk = new Set();
       for (const x of top) {
         const L0 = x.plan.legs[0];
-        const isKmbD = x.plan.legs.length === 1 && isKmb(L0.r) && store.has(boardKey(L0));
+        const isKmbD = x.plan.legs.length === 1 && isWholeEta(L0.r) && store.has(boardKey(L0));
         const ev = isKmbD ? evalDirectKmb(L0.r, oNear, dNear, ctx) : evalPlan(x.plan, ctx);
         if (ev.drop === 'walk' || ev.drop === 'nobus') deadWalk.add(x);
         else if (!ev.drop) {
@@ -2434,7 +2583,7 @@ async function runSearch(boost) {
       Lg.push(`班次時段資料：${secMap ? '已載入' : '還沒載入'}；路線 ${nm} 共 ${rs.length} 條方向`);
       for (const r of rs.slice(0, 6)) {
         const ri = nt.routes.indexOf(r), w = routeWindows(r), near = r.stops.map((id, i) => oNear.has(id) ? i : -1).filter(i => i >= 0), info = [];
-        info.push(`${isKmb(r) ? '九巴' : '城巴'} ${r.route} 往${r.dest}`);
+        info.push(`${coLabel(r)} ${r.route} 往${r.dest}`);
         info.push(w ? '時段 ' + w.slice(0, 4).map(x => `${hm(x[1])}–${hm(x[2])}／班距 ${Math.round(x[3] / 60)} 分`).join('、') : '沒有班次時段資料');
         info.push(nt.inactive && nt.inactive[ri] ? '被當成停駛而略過' : '視為服務中');
         info.push(near.length ? `起點範圍內有 ${near.length} 個站` : '起點範圍內沒有站');
@@ -2467,26 +2616,26 @@ function etaPill(min) {
   return `<span class="eta ${min < 6 ? 'y' : 'g'}">${min < 1 ? '即將' : min + ' 分鐘'}</span>`;
 }
 const minTxt = m => (m < 1 ? '即將到' : m + ' 分鐘');
-const rtBadge = (r, k, a) => `<span class="rt${isKmb(r) ? '' : ' c'}"${k != null ? ' data-k="' + k + '"' : ''}${a != null ? ' data-a="' + a + '"' : ''}>${esc(r.route)}</span>`;
+const rtBadge = (r, k, a) => `<span class="rt${coCls(r)}"${k != null ? ' data-k="' + k + '"' : ''}${a != null ? ' data-a="' + a + '"' : ''}>${esc(r.route)}</span>`;
 /* ---------- 車費：運輸署路線資料的「全程車費」（只供參考）。只抽出「公司|路線|方向 → 車費」，存在手機 7 日 ---------- */
 const FARE_URL = 'https://static.data.gov.hk/td/routes-fares-geojson/JSON_BUS.json';
 let fareMap = null, jtMap = null, farePromise = null;
 function loadFares() {
   if (farePromise) return farePromise;
   farePromise = (async () => {
-    try { const c = await idbGet('fares2'); if (c && c.m && c.j && Date.now() - c.t < 7 * 864e5) { fareMap = new Map(c.m); jtMap = new Map(c.j); return fareMap; } } catch (e) { /* 沒有暫存也沒關係 */ }
+    try { const c = await idbGet('fares3'); if (c && c.m && c.j && Date.now() - c.t < 7 * 864e5) { fareMap = new Map(c.m); jtMap = new Map(c.j); return fareMap; } } catch (e) { /* 沒有暫存也沒關係 */ }
     const j = await getJSON(FARE_URL, 180000, 2);
     const m = new Map(), jm = new Map();
     for (const f of (j.features || [])) {
       const q = f.properties || {}, fare = parseFloat(q.fullFare), jt = parseFloat(q.journeyTime);
-      for (const fam of String(q.companyCode || '').split('+').map(c => c === 'LWB' ? 'KMB' : c).filter(c => c === 'KMB' || c === 'CTB')) {
+      for (const fam of String(q.companyCode || '').split('+').map(c => c === 'LWB' ? 'KMB' : (c === 'LRTFeeder' ? 'MTR' : c)).filter(c => c === 'KMB' || c === 'CTB' || c === 'NLB' || c === 'MTR')) {
         const k1 = fam + '|' + q.routeNameC + '|' + q.routeSeq, k2 = fam + '|' + q.routeNameC;
         if (fare > 0) { if (!m.has(k1)) m.set(k1, fare); if (!m.has(k2)) m.set(k2, fare); }
         if (jt > 0) { if (!jm.has(k1)) jm.set(k1, jt); if (!jm.has(k2)) jm.set(k2, jt); }
       }
     }
     fareMap = m; jtMap = jm;
-    try { await idbSet('fares2', { t: Date.now(), m: [...m], j: [...jm] }); } catch (e) { /* 存不了也沒關係 */ }
+    try { await idbSet('fares3', { t: Date.now(), m: [...m], j: [...jm] }); } catch (e) { /* 存不了也沒關係 */ }
     return m;
   })();
   farePromise.catch(() => { farePromise = null; });
@@ -2499,7 +2648,7 @@ function applyJourneyTimes() {
   for (const r of net.routes) {
     if (r.jtDone) continue;
     r.jtDone = true;
-    const fam = isKmb(r) ? 'KMB' : 'CTB', b = r.bound && r.bound[r.co[0]];
+    const fam = coFam(r), b = r.bound && r.bound[r.co[0]];
     const jt = jtMap.get(fam + '|' + r.route + '|' + (b === 'I' ? 2 : 1)) ?? jtMap.get(fam + '|' + r.route);
     const tot = r.cum[r.cum.length - 1];
     if (!(jt > 0) || !(tot > 0)) continue;
@@ -2514,7 +2663,7 @@ let secMap = null, secHol = null, secPromise = null, schedUsed = 0, secStatus = 
 function loadSection() {
   if (secPromise) return secPromise;
   secPromise = (async () => {
-    try { const c = await idbGet('fare_sec3'); if (c && c.s && Date.now() - c.t < 3 * 864e5) { secMap = new Map(c.s); secHol = new Set(c.hol || []); return secMap; } } catch (e) { /* 沒有暫存也沒關係 */ }
+    try { const c = await idbGet('fare_sec4'); if (c && c.s && Date.now() - c.t < 3 * 864e5) { secMap = new Map(c.s); secHol = new Set(c.hol || []); return secMap; } } catch (e) { /* 沒有暫存也沒關係 */ }
     let j = null, err = null;
     for (const u of SEC_URLS) { try { j = await getJSON(u, 240000, 1); break; } catch (e) { err = e; } }
     if (!j) throw err || new Error('讀不到分段車費資料');
@@ -2522,10 +2671,10 @@ function loadSection() {
     for (const e of Object.values(j.routeList || {})) {
       const hasF = Array.isArray(e.fares); if (!hasF && !e.freq) continue;
       for (const c of (e.co || [])) {
-        if (c !== 'kmb' && c !== 'ctb') continue;
+        if (c !== 'kmb' && c !== 'ctb' && c !== 'nlb' && c !== 'lrtfeeder') continue;
         const st = e.stops && e.stops[c], b = e.bound && e.bound[c];
         if (!st || !st.length || !b) continue;
-        const k = c + '|' + e.route + '|' + b, arr = m.get(k) || [];
+        const cc = c === 'lrtfeeder' ? 'mtr' : c, k = cc + '|' + e.route + '|' + b, arr = m.get(k) || [];
         const hm = t => (+String(t).slice(0, 2)) * 60 + (+String(t).slice(2, 4)), q = [], seenQ = new Set();
         if (e.freq && typeof e.freq === 'object') for (const [code, day] of Object.entries(e.freq)) for (const [t0, v] of Object.entries(day && typeof day === 'object' ? day : {})) {   // 日子代碼是位元：1＝星期一 … 64＝星期日、128＝公眾假期
           if (!Array.isArray(v) || !v.length) continue;   // 資料裏偶然有空白的班次，略過
@@ -2538,7 +2687,7 @@ function loadSection() {
       }
     }
     secMap = m; secHol = new Set((j.holidays || []).map(String));
-    try { await idbSet('fare_sec3', { t: Date.now(), s: [...m], hol: [...secHol] }); } catch (e) { /* 存不了也沒關係 */ }
+    try { await idbSet('fare_sec4', { t: Date.now(), s: [...m], hol: [...secHol] }); } catch (e) { /* 存不了也沒關係 */ }
     return m;
   })();
   secPromise.catch(() => { secPromise = null; });
@@ -2607,10 +2756,11 @@ function schedList(r, p, nowMs) {
   return out.sort((x, y) => x.t - y.t).slice(0, 3);
 }
 function fareOf(r, i) {
+  if (r.fares && i != null && r.fares[i] > 0) return r.fares[i];
   const sf = secFare(r, i);
   if (sf != null) return sf;
   if (!fareMap) return null;
-  const fam = isKmb(r) ? 'KMB' : 'CTB', b = r.bound && r.bound[r.co[0]];
+  const fam = coFam(r), b = r.bound && r.bound[r.co[0]];
   const v = fareMap.get(fam + '|' + r.route + '|' + (b === 'I' ? 2 : 1));
   return v !== undefined ? v : (fareMap.get(fam + '|' + r.route) ?? null);
 }
@@ -2633,7 +2783,7 @@ function renderResults(searching) {
       const sched = l.board.rmk && l.board.rmk.indexOf('原定') >= 0;
       const w = Math.max(0, Math.round(l.wait / 60000));
       const trWalk = k > 0 ? ev.legs[k - 1].walkAfter : 0;
-      const trRow = k > 0 ? `<div class="rc-tr">${trWalk > 0 ? `<span class="rc-tw">步行 ${trWalk} 分</span>` : '<span>原站轉乘</span>'}<span>·</span><span>等 <span class="wt ${w < 5 ? 'y' : 'g'}">${w} 分</span></span>${l.tight ? '<span class="rc-tight">緊逼</span>' : ''}${sched ? '<span class="rc-sched">時間表</span>' : ''}</div>` : '';
+      const trRow = k > 0 ? `<div class="rc-tr">${trWalk > 0 ? `<span class="rc-tw">步行 ${trWalk} 分</span>` : '<span>原站轉乘</span>'}<span>·</span><span>等 <span class="wt ${w < 5 ? 'y' : 'g'}">${w} 分</span></span>${l.tight && w <= 1 ? '<span class="rc-tight">緊逼</span>' : ''}${sched ? '<span class="rc-sched">時間表</span>' : ''}</div>` : '';
       const legRow = `<div class="rc-leg">${rtBadge(l.r, k)}<div class="rc-stops"><div class="rc-s1">${esc(bs.name)}</div><div class="rc-s2">${esc(as.name)}</div></div><span class="rc-cnt">${l.nStops} 站</span></div>`;
       let sameRow = '';
       if (k === ev.legs.length - 1 && k > 0 && searchState && searchState.dNear && searchState.store) {
@@ -2921,17 +3071,17 @@ let rlPromise = null; const routeGeoMem = new Map(), routeMatch = new Map();
 function loadRouteIndex() {
   if (rlPromise) return rlPromise;
   rlPromise = (async () => {
-    try { const c = await idbGet('rl_idx1'); if (c && c.m && Date.now() - c.t < 14 * 864e5) return new Map(c.m); } catch (e) { /* 沒有暫存也沒關係 */ }
+    try { const c = await idbGet('rl_idx2'); if (c && c.m && Date.now() - c.t < 14 * 864e5) return new Map(c.m); } catch (e) { /* 沒有暫存也沒關係 */ }
     const g = await getJSON(BUS_WFS + BUS_Q + '&propertyName=ROUTE_ID,ROUTE_SEQ,COMPANY_CODE,ROUTE_NAMEE', 90000, 1);
     const m = new Map();
     for (const f of (g.features || [])) {
       const p = f.properties || {}, gid = p.GmlID || f.id; if (!gid) continue;
       for (const co of String(p.COMPANY_CODE || '').split('+')) {
-        const c = (co === 'KMB' || co === 'LWB') ? 'kmb' : co === 'CTB' ? 'ctb' : null; if (!c) continue;
+        const c = (co === 'KMB' || co === 'LWB') ? 'kmb' : co === 'CTB' ? 'ctb' : co === 'NLB' ? 'nlb' : (co === 'LRTFeeder' || co === 'MTR') ? 'mtr' : null; if (!c) continue;
         const k = c + '|' + p.ROUTE_NAMEE + '|' + (+p.ROUTE_SEQ), a = m.get(k) || []; a.push(gid); m.set(k, a);
       }
     }
-    try { await idbSet('rl_idx1', { t: Date.now(), m: [...m] }); } catch (e) { /* 存不了也沒關係 */ }
+    try { await idbSet('rl_idx2', { t: Date.now(), m: [...m] }); } catch (e) { /* 存不了也沒關係 */ }
     return m;
   })();
   rlPromise.catch(() => { rlPromise = null; });
@@ -3199,7 +3349,7 @@ async function selectResult(idx) {
   if (fetchedWalk > 0 && searchState && searchState.store) {
     const rCtx = { now: searchState.now, store: searchState.store, stops: nt.stops, o: pts.o, d: pts.d };
     const L0 = item.plan.legs[0];
-    const nev = (item.plan.legs.length === 1 && isKmb(L0.r) && searchState.store.has(boardKey(L0)))
+    const nev = (item.plan.legs.length === 1 && isWholeEta(L0.r) && searchState.store.has(boardKey(L0)))
       ? evalDirectKmb(L0.r, searchState.oNear, searchState.dNear, rCtx)
       : evalPlan(item.plan, rCtx);
     if (nev.drop === 'walk') toast('注意：實查轉乘步行超過 ' + SPEED.trMin + ' 分鐘，建議改選其他方案');
@@ -3513,6 +3663,31 @@ const tests = [
     }
     return '讀取成功，但試過的路線現在都沒有班次預報（可能是收車時間）';
   }],
+  ['新大嶼山巴士：實時到站', async () => {
+    const nt = await loadDb();
+    const rs = nt.routes.filter(isNlb);
+    if (!rs.length) throw new Error('未載入大嶼山巴士路線資料');
+    for (let t = 0; t < Math.min(5, rs.length); t++) {
+      const r = rs[Math.floor((t + 1) * rs.length / 6)];
+      const sid = String(r.stopsByCo.nlb[0]).replace(/^nlb:/, '');
+      const j = await getJSON(`${NLB}/stop.php?action=estimatedArrivals&routeId=${encodeURIComponent(r.nlbId)}&stopId=${encodeURIComponent(sid)}&language=zh`, 15000, 1, true);
+      if (j.estimatedArrivals && j.estimatedArrivals.length) return `讀取成功，取得 ${j.estimatedArrivals.length} 筆預報（路線 ${r.route}；最近 ${j.estimatedArrivals[0].estimatedArrivalTime}）`;
+    }
+    return `路線已載入（${rs.length} 條），試過的路線現在沒有班次預報`;
+  }],
+  ['港鐵巴士：實時到站', async () => {
+    const nt = await loadDb();
+    const rs = nt.routes.filter(isMtr);
+    if (!rs.length) throw new Error('未載入港鐵巴士路線資料');
+    for (const r of rs.slice(0, 4)) {
+      const resp = await withTimeout(fetch(MTR_ETA, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ language: 'zh', routeName: r.route }), cache: 'no-store' }), 15000);
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const j = await resp.json();
+      const n = (j.busStop || []).reduce((a, s) => a + (s.bus ? s.bus.length : 0), 0);
+      if (n > 0) return `讀取成功，取得 ${n} 筆預報（路線 ${r.route}，共 ${rs.length} 條港鐵巴士方向）`;
+    }
+    return `路線已載入（${rs.length} 條），試過的路線現在沒有班次預報`;
+  }],
   ['城巴：實時到站', async () => {
     const nt = await loadDb();
     const rs = nt.routes.filter(r => r.co.includes('ctb'));
@@ -3645,7 +3820,7 @@ async function refreshVisibleEtas() {
     const vis = current.slice(0, shownD).concat(current.slice(nDirect, nDirect + shownT)).slice(0, 12);
     const ks = [...new Set(vis.flatMap(x => x.plan.legs.map(boardKey)))];
     await pool(ks, 10, k => fetchEta(k, store, true));
-    store.by = null; store.cby = null; store.flow = null; store.sched = null;
+    store.by = null; store.cby = null; store.mby = null; store.flow = null; store.sched = null;
     const now = Date.now(); searchState.now = now;
     const rCtx = { now, store, stops: nt.stops, o: pts.o, d: pts.d };
     const aliveD = [], aliveT = [];
@@ -3653,7 +3828,7 @@ async function refreshVisibleEtas() {
       const isDir = idx < nDirect;
       if (vis.includes(x)) {
         const L0 = x.plan.legs[0];
-        const nev = (x.plan.legs.length === 1 && isKmb(L0.r) && store.has(boardKey(L0)) && searchState.oNear && searchState.dNear)
+        const nev = (x.plan.legs.length === 1 && isWholeEta(L0.r) && store.has(boardKey(L0)) && searchState.oNear && searchState.dNear)
           ? evalDirectKmb(L0.r, searchState.oNear, searchState.dNear, rCtx)
           : evalPlan(x.plan, rCtx);
         if (nev.drop) return; // 班次已開走或不再符合條件，刷新後移除
@@ -3866,7 +4041,7 @@ async function rpSearch() {
     const nt = await loadDb();
     let rs = nt.routes.filter(r => r.route.toUpperCase() === q);
     if (!rs.length) rs = nt.routes.filter(r => r.route.toUpperCase().startsWith(q)).slice(0, 12);
-    $('#rpList').innerHTML = rs.length ? rs.map(r => `<button type="button" class="b rpitem" data-ri="${nt.routes.indexOf(r)}">${rtBadge(r)} 往${esc(r.dest)}<small>${esc(r.orig)} → ${esc(r.dest)}，${r.stops.length} 站</small></button>`).join('') : '找不到這條路線（只支援九巴、龍運、城巴）';
+    $('#rpList').innerHTML = rs.length ? rs.map(r => `<button type="button" class="b rpitem" data-ri="${nt.routes.indexOf(r)}">${rtBadge(r)} 往${esc(r.dest)}<small>${esc(r.orig)} → ${esc(r.dest)}，${r.stops.length} 站</small></button>`).join('') : '找不到這條路線（支援九巴、龍運、城巴、大嶼山巴士及港鐵巴士）';
   } catch (e) { $('#rpList').textContent = '查找失敗：' + e.message; }
 }
 async function rpShow(ri) {
