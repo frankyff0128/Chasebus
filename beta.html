@@ -534,7 +534,7 @@ body.home-exp #locate{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 196px)
 </div>
 <div id="envWarn" class="banner" hidden style="position:fixed;z-index:1300;left:12px;right:12px;top:70px"></div>
 <button type="button" class="fab" id="btnSet" aria-label="設定"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
-<div class="brand">追巴士<span class="ver">v18.8</span></div>
+<div class="brand">追巴士<span class="ver">v18.9</span></div>
 <button type="button" class="fab" id="locate" aria-label="回到目前位置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="7" stroke-opacity=".35"/></svg></button>
 
 <div id="homeBox" class="open">
@@ -1729,7 +1729,7 @@ function setView(v) {
   $('#mapDock').hidden = !(v === 'detail' || v === 'map'); $('#sum').hidden = v === 'home'; $('#refEta').hidden = !(v === 'results' || v === 'detail');
   $('#peek').hidden = !(v === 'home' && current && current.length);
   if (v === 'results' || v === 'detail') $('#sum').innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg><span>' + esc((pts.o ? pts.o.label : '目前位置') + ' → ' + (pts.d ? pts.d.label : '')) + '</span>';
-  else if (v === 'home') openBox();
+  else if (v === 'home') { openBox(); collapseHome(); }
   setTimeout(() => map.invalidateSize(), 80);
   if (v === 'detail' || v === 'map') CometFX.kick(); else CometFX.clear();
   if (v === 'map') navStart();
@@ -2115,9 +2115,10 @@ async function runSearch(boost) {
       const sameCorridor = (a, b) => a.plan.legs.length === b.plan.legs.length && a.plan.legs.every((la, k) => {
         const lb = b.plan.legs[k];
         if (la.r.route !== lb.r.route) return false;
+        if (la.r.co[0] === lb.r.co[0] && la.r.bound[la.r.co[0]] === lb.r.bound[lb.r.co[0]]) return true;
         const sa1 = nt.stops.get(la.r.stops[la.i]), sb1 = nt.stops.get(lb.r.stops[lb.i]);
         const sa2 = nt.stops.get(la.r.stops[la.j]), sb2 = nt.stops.get(lb.r.stops[lb.j]);
-        return sa1 && sb1 && sa2 && sb2 && hav(sa1.lat, sa1.lng, sb1.lat, sb1.lng) < 800 && hav(sa2.lat, sa2.lng, sb2.lat, sb2.lng) < 800;
+        return sa1 && sb1 && sa2 && sb2 && hav(sa1.lat, sa1.lng, sb1.lat, sb1.lng) < 2500 && hav(sa2.lat, sa2.lng, sb2.lat, sb2.lng) < 2500;
       });
       const betterPlan = (x, c) => {
         const rx = rnd(x.ev), rc = rnd(c.ev);
@@ -3722,6 +3723,7 @@ function unpackItem(raw, rMap) {
     alts: (raw.alts || []).map(a => unpackItem(a, rMap)).filter(Boolean)
   };
 }
+function clearSession() { try { localStorage.removeItem(SESS_KEY); } catch (e) { /* 忽略 */ } }
 function saveSession() {
   if (!current || !current.length || !pts.o || !pts.d) return;
   try {
@@ -3833,7 +3835,7 @@ $('#qO').addEventListener('focus', () => setTyping(true));
 $('#qD').addEventListener('focus', () => setTyping(true));
 $('#qO').addEventListener('blur', () => setTyping(false));
 $('#qD').addEventListener('blur', () => setTyping(false));
-map.on('click', () => { if (!pickMode) { $('#qO').blur(); $('#qD').blur(); $('#suO').hidden = true; $('#suD').hidden = true; setTyping(false); if (document.body.dataset.view === 'home' && !pts.d) collapseHome(); } });
+map.on('click', () => { if (!pickMode) { $('#qO').blur(); $('#qD').blur(); $('#suO').hidden = true; $('#suD').hidden = true; setTyping(false); if (document.body.dataset.view === 'home') collapseHome(); } });
 $('#setClose').onclick = () => { cmpStop(); $('#settings').hidden = true; $('#settingsMask').hidden = true; };
 $('#locate').onclick = async () => {
   if (navMarker) { map.setView(navMarker.getLatLng(), Math.max(map.getZoom(), 16)); return; }
@@ -3850,10 +3852,10 @@ $('#fsBtn').onclick = () => {
   setView(toMap ? 'map' : 'detail');
   setTimeout(() => { if (lastBounds) map.fitBounds(lastBounds, toMap ? { padding: [40, 90] } : { paddingTopLeft: [30, 70], paddingBottomRight: [30, Math.round(innerHeight * 0.5) + 20] }); }, 150);
 };
-$('#sum').onclick = () => setView('home');
+$('#sum').onclick = () => { clearSession(); setView('home'); collapseHome(); };
 { let py = null;
   $('#peek').addEventListener('pointerdown', e => { py = e.clientY; });
-  window.addEventListener('pointerup', e => { if (py === null) return; const dy = e.clientY - py; py = null; if (e.target.closest && e.target.closest('#peek') && (dy < -30 || Math.abs(dy) < 8)) setView('results'); });
+  window.addEventListener('pointerup', e => { if (py === null) return; const dy = e.clientY - py; py = null; if (e.target.closest && e.target.closest('#peek') && (dy < -30 || Math.abs(dy) < 8)) { setView('results'); saveSession(); } });
 }
 $('#etaRef').onclick = loadEta;
 /* ---- 查巴士：輸入路線號 → 選方向 → 選車站看到站時間（附近的站排最前） ---- */
