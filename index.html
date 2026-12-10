@@ -525,6 +525,11 @@ body.home-exp #locate{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 196px)
 .vanepuck .navarrow{width:28px;height:28px;transform-origin:50% 50%;transition:transform .16s linear;filter:drop-shadow(0 2px 5px rgba(0,0,0,.45))}
 .vanepuck svg{width:28px;height:28px;display:block}
 
+/* v19.3 轉乘單程全線淡灰預覽高亮提示 */
+.rc-leg{border-radius:10px;transition:background .15s}
+.res[aria-selected="true"] .rc-leg{cursor:pointer}
+.rc-leg.ghost-on{background:rgba(148,163,184,.16);box-shadow:inset 3px 0 0 #94a3b8;padding:4px 6px;margin:2px -6px}
+
 /* v19.1 新大嶼山巴士（綠）與港鐵巴士（黃）路線牌及 HUD 標記配色 */
 .res .rt.n,.rt.n{background:#16a34a;color:#fff}
 .res .rt.m,.rt.m{background:#f5c518;color:#14171e}
@@ -541,7 +546,7 @@ body.home-exp #locate{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 196px)
 </div>
 <div id="envWarn" class="banner" hidden style="position:fixed;z-index:1300;left:12px;right:12px;top:70px"></div>
 <button type="button" class="fab" id="btnSet" aria-label="設定"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
-<div class="brand">追巴士<span class="ver">v19.2</span></div>
+<div class="brand">追巴士<span class="ver">v19.3</span></div>
 <button type="button" class="fab" id="locate" aria-label="回到目前位置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="7" stroke-opacity=".35"/></svg></button>
 
 <div id="homeBox" class="open">
@@ -1726,7 +1731,8 @@ function loadDb(force) {
 
 /* ---------- 地圖（只顯示香港） ---------- */
 const HK_BOUNDS = L.latLngBounds([22.13, 113.80], [22.58, 114.45]);
-const map = L.map('map', { zoomControl: false, minZoom: 10, maxZoom: 20, maxBounds: HK_BOUNDS.pad(0.1), maxBoundsViscosity: 1, attributionControl: false }).fitBounds(HK_BOUNDS);
+const MAP_MAX_BOUNDS = L.latLngBounds([21.65, 113.45], [22.85, 114.80]);
+const map = L.map('map', { zoomControl: false, minZoom: 10, maxZoom: 20, maxBounds: MAP_MAX_BOUNDS, maxBoundsViscosity: 0.85, attributionControl: false }).fitBounds(HK_BOUNDS);
 /* 地圖：地政總署 Map API（底圖 + 中文地名標籤，不用航攝圖）。網址集中放在這裡，日後要改只改這兩行 */
 const TILE_BASE = 'https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/basemap/wgs84/{z}/{x}/{y}.png';
 const TILE_LABEL = 'https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/label/hk/tc/wgs84/{z}/{x}/{y}.png';
@@ -1851,7 +1857,8 @@ const CometFX = (() => {
   return { setPath, clear, kick: () => { dirty = true; if (rawLatLngs && !raf && !reduced) raf = requestAnimationFrame(draw); } };
 })();
 const stopLayer = L.layerGroup().addTo(map);
-const routeLayer = L.layerGroup().addTo(map);
+const ghostLayer = L.layerGroup().addTo(map), routeLayer = L.layerGroup().addTo(map);
+let ghostData = [], activeGhostLeg = -1, previewRouteState = null;
 const pts = { o: null, d: null }; // {lat,lng,label,marker,gps}
 const inHK = (lat, lng) => HK_BOUNDS.pad(0.05).contains([lat, lng]);
 
@@ -2795,7 +2802,7 @@ function renderResults(searching) {
       const w = Math.max(0, Math.round(l.wait / 60000));
       const trWalk = k > 0 ? ev.legs[k - 1].walkAfter : 0;
       const trRow = k > 0 ? `<div class="rc-tr">${trWalk > 0 ? `<span class="rc-tw">步行 ${trWalk} 分</span>` : '<span>原站轉乘</span>'}<span>·</span><span>等 <span class="wt ${w < 5 ? 'y' : 'g'}">${w} 分</span></span>${l.tight && w <= 1 ? '<span class="rc-tight">緊逼</span>' : ''}${sched ? '<span class="rc-sched">時間表</span>' : ''}</div>` : '';
-      const legRow = `<div class="rc-leg">${rtBadge(l.r, k)}<div class="rc-stops"><div class="rc-s1">${esc(bs.name)}</div><div class="rc-s2">${esc(as.name)}</div></div><span class="rc-cnt">${l.nStops} 站</span></div>`;
+      const legRow = `<div class="rc-leg" data-k="${k}">${rtBadge(l.r, k)}<div class="rc-stops"><div class="rc-s1">${esc(bs.name)}</div><div class="rc-s2">${esc(as.name)}</div></div><span class="rc-cnt">${l.nStops} 站</span></div>`;
       let sameRow = '';
       if (k === ev.legs.length - 1 && k > 0 && searchState && searchState.dNear && searchState.store) {
         const sAlts = sameStopAlts(nt, searchState.store, searchState.dNear, plan, ev, k, searchState.now);
@@ -3268,22 +3275,40 @@ async function routeLegOfficial(leg, P, nt) {
   try {
     const r = leg.r, idx = await loadRouteIndex(), seq = r.bound[r.co[0]] === 'I' ? 2 : 1, altSeq = seq === 1 ? 2 : 1;
     const cands = [...new Set([...(idx.get(r.co[0] + '|' + r.route + '|' + seq) || []), ...(idx.get(r.co[0] + '|' + r.route + '|' + altSeq) || [])])];
-    let best = null;
+    let best = null, bestParts = null;
     for (const gid of cands.slice(0, 6)) {
       const parts = await routeGeoParts(gid); if (!parts) continue;
       const tr = traceOfficialParts(parts, P);
       if (tr && (!best || tr.avg < best.avg)) {
-        best = tr;
+        best = tr; bestParts = parts;
         if (best.avg <= 45) break;
       }
     }
     if (!best || !best.coords || best.coords.length < 2) return null;
     const coords = best.coords;
+    let fullCoords = null;
+    if (bestParts && nt && r && r.stops && r.stops.length > P.length) {
+      const allP = r.stops.map(id => nt.stops.get(id)).filter(Boolean);
+      const ftr = allP.length >= 2 ? traceOfficialParts(bestParts, allP) : null;
+      if (ftr && ftr.coords && ftr.coords.length >= 2) fullCoords = despur(ftr.coords);
+    }
     await ensureRoadTiles([coords.filter((_, i) => i % 10 === 0).map(c => ({ lat: c[0], lng: c[1] }))]);   // 載入沿途的道路中線，用來對應車速
     const segs = [];
     for (let q = 1; q < coords.length; q++) segs.push({ rid: ridAt(coords[q - 1], coords[q]), a: coords[q - 1], b: coords[q] });
-    return { coords, segs, ok: 1, total: 1 };
+    return { coords, segs, ok: 1, total: 1, fullCoords };
   } catch (e) { return null; }
+}
+function showGhostLeg(k) {
+  ghostLayer.clearLayers();
+  activeGhostLeg = (k >= 0 && ghostData[k] && ghostData[k].length >= 2) ? k : -1;
+  if (activeGhostLeg >= 0) {
+    L.polyline(ghostData[activeGhostLeg], { color: '#64748b', weight: 3.5, opacity: 0.42, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(ghostLayer);
+  }
+  document.querySelectorAll('.rc-leg.ghost-on').forEach(el => el.classList.remove('ghost-on'));
+  if (activeGhostLeg >= 0) {
+    const sel = document.querySelector(`.res[aria-selected="true"] .rc-leg[data-k="${activeGhostLeg}"]`);
+    if (sel) sel.classList.add('ghost-on');
+  }
 }
 async function drawRoad(idx, legs, nt, legLines) {
   try {
@@ -3309,6 +3334,9 @@ async function drawRoad(idx, legs, nt, legLines) {
     }
     const speeds = await speedsP;
     if (selectedIdx !== idx) return;
+    // 其餘路段低調淡灰線：直達自動顯示；轉乘由用家點中邊程先亮邊程（做法 B）
+    ghostData = results.map(({ res }) => (res && res.fullCoords) || null);
+    if (legs.length === 1) showGhostLeg(0); else showGhostLeg(-1);
     // 基礎路線：8.5px 白邊＋5.5px 霧面黑灰單色主線
     for (const { res, col, k } of results) {
       if (!res.ok) continue;
@@ -3390,6 +3418,7 @@ async function selectResult(idx) {
   document.querySelectorAll('.res').forEach(e => e.setAttribute('aria-selected', String(+e.dataset.idx === idx)));
   setView('detail');
   const sel = document.querySelector('.res[aria-selected="true"]'); if (sel) sel.scrollIntoView({ block: 'nearest' });
+  previewRouteState = null; ghostLayer.clearLayers(); ghostData = []; activeGhostLeg = -1;
   routeLayer.clearLayers(); stopDots = []; CometFX.clear();
   const stopsOf = l => [nt.stops.get(l.r.stops[l.i]), nt.stops.get(l.r.stops[l.j])];
   const pairs = []; let prev = pts.o;
@@ -3447,7 +3476,8 @@ async function selectResult(idx) {
       stopDots.push(dot);
     });
     walk(prev, bs, '#181b22');
-    L.marker([bs.lat, bs.lng], { icon: hudPin(k + 1, l.r), zIndexOffset: 600 }).addTo(routeLayer);
+    const hp = L.marker([bs.lat, bs.lng], { icon: hudPin(k + 1, l.r), zIndexOffset: 600 }).addTo(routeLayer);
+    if (ev.legs.length > 1) hp.on('click', e => { L.DomEvent.stopPropagation(e); showGhostLeg(activeGhostLeg === k ? -1 : k); });
     prev = as;
   });
   walk(prev, pts.d, '#0d1620');
@@ -4094,7 +4124,21 @@ $('#fsBtn').onclick = () => {
   setView(toMap ? 'map' : 'detail');
   setTimeout(() => { if (lastBounds) map.fitBounds(lastBounds, toMap ? { padding: [40, 90] } : { paddingTopLeft: [30, 70], paddingBottomRight: [30, Math.round(innerHeight * 0.5) + 20] }); }, 150);
 };
-$('#sum').onclick = () => { clearSession(); setView('home'); collapseHome(); };
+$('#sum').onclick = () => {
+  if (previewRouteState) {
+    const prev = previewRouteState; previewRouteState = null;
+    routeLayer.clearLayers(); ghostLayer.clearLayers(); stopDots = []; CometFX.clear();
+    if (prev.prevView === 'detail' && selectedIdx >= 0 && current[selectedIdx]) {
+      setView('detail'); selectResult(selectedIdx);
+    } else {
+      setView(prev.prevView === 'results' ? 'results' : 'home');
+    }
+    $('#routePanel').hidden = false; $('#settingsMask').hidden = false; rpShow(prev.ri);
+    return;
+  }
+  ghostLayer.clearLayers(); ghostData = []; activeGhostLeg = -1;
+  clearSession(); setView('home'); collapseHome();
+};
 { let py = null;
   $('#peek').addEventListener('pointerdown', e => { py = e.clientY; });
   window.addEventListener('pointerup', e => { if (py === null) return; const dy = e.clientY - py; py = null; if (e.target.closest && e.target.closest('#peek') && (dy < -30 || Math.abs(dy) < 8)) { setView('results'); saveSession(); } });
@@ -4116,14 +4160,59 @@ async function rpShow(ri) {
   const ps = r.stops.map((id, i) => ({ i, s: nt.stops.get(id) })), me = pts.o;
   const order = ps.filter(x => x.s).map(x => ({ ...x, d: me ? hav(me.lat, me.lng, x.s.lat, x.s.lng) : 0 }));
   const near = me ? order.slice().sort((a, b) => a.d - b.d).slice(0, 3).map(x => x.i) : [];
-  $('#rpList').innerHTML = `<button type="button" class="b" id="rpBack">← 返回</button><div style="margin:8px 0">${rtBadge(r)} 往${esc(r.dest)}</div>` + (near.length ? '<div class="hint">離起點最近的站：</div>' + near.map(i => `<button type="button" class="b rpitem rpstop" data-i="${i}" data-ri="${ri}">${esc(nt.stops.get(r.stops[i]).name)}<small>第 ${i + 1} 站</small></button>`).join('') + '<div class="hint" style="margin-top:8px">全部車站：</div>' : '') + order.map(x => `<button type="button" class="b rpitem rpstop" data-i="${x.i}" data-ri="${ri}">${esc(x.s.name)}<small>第 ${x.i + 1} 站</small></button>`).join('');
+  $('#rpList').innerHTML = `<div style="display:flex;gap:8px;align-items:center"><button type="button" class="b" id="rpBack" style="flex:1">← 返回</button><button type="button" class="b primary" id="rpMap" data-ri="${ri}" style="flex:1">查看路線</button></div><div style="margin:8px 0">${rtBadge(r)} 往${esc(r.dest)}</div>` + (near.length ? '<div class="hint">離起點最近的站：</div>' + near.map(i => `<button type="button" class="b rpitem rpstop" data-i="${i}" data-ri="${ri}">${esc(nt.stops.get(r.stops[i]).name)}<small>第 ${i + 1} 站</small></button>`).join('') + '<div class="hint" style="margin-top:8px">全部車站：</div>' : '') + order.map(x => `<button type="button" class="b rpitem rpstop" data-i="${x.i}" data-ri="${ri}">${esc(x.s.name)}<small>第 ${x.i + 1} 站</small></button>`).join('');
 }
 $('#goRoute').onclick = () => { $('#routePanel').hidden = false; $('#settingsMask').hidden = false; setTimeout(() => $('#rq').focus(), 80); };
 $('#rpClose').onclick = () => { $('#routePanel').hidden = true; $('#settingsMask').hidden = true; };
 $('#rqGo').onclick = rpSearch;
 $('#rq').addEventListener('keydown', e => { if (e.key === 'Enter') rpSearch(); });
+async function previewFullRoute(ri) {
+  const nt = await loadDb(), r = nt.routes[ri]; if (!r) return;
+  const allP = r.stops.map((id, si) => ({ si, s: nt.stops.get(id) })).filter(x => x.s);
+  if (allP.length < 2) { toast('未能讀取此路線車站座標'); return; }
+  const prevView = document.body.dataset.view || 'home';
+  previewRouteState = { ri, prevView };
+  $('#routePanel').hidden = true; $('#settingsMask').hidden = true;
+  navStop();
+  ghostLayer.clearLayers(); ghostData = []; activeGhostLeg = -1;
+  routeLayer.clearLayers(); stopDots = []; CometFX.clear();
+  document.body.dataset.view = 'map';
+  $('#sheet').hidden = true; $('#peek').hidden = true; $('#refEta').hidden = true;
+  document.body.classList.add('inSheet');
+  $('#mapDock').hidden = false; $('#sum').hidden = false;
+  $('#sum').innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg><span>' + esc(r.route + ' 往' + r.dest + '（全線）') + '</span>';
+  const rawPts = allP.map(x => [x.s.lat, x.s.lng]);
+  const baseLines = [
+    L.polyline(rawPts, { color: '#fff', weight: 8.5, opacity: .88, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(routeLayer),
+    L.polyline(rawPts, { color: '#1a1e26', weight: 5, opacity: .75, dashArray: '6 6', lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(routeLayer)
+  ];
+  allP.forEach(({ si, s }, idx) => {
+    const isEnd = idx === 0 || idx === allP.length - 1;
+    const dot = L.circleMarker([s.lat, s.lng], { radius: isEnd ? 5.5 : 3.8, color: isEnd ? '#14171e' : '#334155', weight: isEnd ? 2.5 : 1.8, fillColor: isEnd ? (idx === 0 ? '#14171e' : '#e11d48') : '#ffffff', fillOpacity: 1 }).addTo(routeLayer);
+    dot.bindTooltip(esc((si + 1) + '. ' + s.name), { direction: 'top', offset: [0, -6] });
+    dot.on('click', ev => { L.DomEvent.stopPropagation(ev); etaCtx = { r, i: si, nt }; $('#etaBox').hidden = false; loadEta(); });
+    stopDots.push(dot);
+  });
+  L.marker([allP[0].s.lat, allP[0].s.lng], { icon: hudPin(1, r), zIndexOffset: 600 }).addTo(routeLayer);
+  lastBounds = L.latLngBounds(rawPts);
+  setTimeout(() => { map.invalidateSize(); map.fitBounds(lastBounds, { padding: [36, 86] }); }, 80);
+  // 背景補畫運輸署官方貼路形狀（不呼叫慢速 TDAS）
+  try {
+    const res = await routeLegOfficial({ r, i: 0, j: r.stops.length - 1 }, allP.map(x => x.s), nt);
+    if (!previewRouteState || previewRouteState.ri !== ri) return;
+    if (res && res.coords && res.coords.length >= 2) {
+      const clean = despur(res.coords);
+      baseLines.forEach(x => routeLayer.removeLayer(x));
+      L.polyline(clean, { color: '#fff', weight: 8.5, opacity: .94, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(routeLayer);
+      L.polyline(clean, { color: '#1a1e26', weight: 5.5, opacity: .97, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(routeLayer);
+      stopDots.forEach(d => d.bringToFront());
+      lastBounds = L.latLngBounds(clean);
+    }
+  } catch (e) { /* 保留直線預覽 */ }
+}
 $('#rpList').addEventListener('click', async e => {
   const back = e.target.closest('#rpBack'); if (back) { rpSearch(); return; }
+  const mapBtn = e.target.closest('#rpMap'); if (mapBtn) { previewFullRoute(+mapBtn.dataset.ri); return; }
   const st = e.target.closest('.rpstop');
   if (st) { const nt = await loadDb(), r = nt.routes[+st.dataset.ri]; etaCtx = { r, i: +st.dataset.i, nt }; $('#etaBox').hidden = false; loadEta(); return; }
   const it = e.target.closest('.rpitem'); if (it) rpShow(+it.dataset.ri);
@@ -4174,7 +4263,14 @@ $('#results').addEventListener('click', e => {
   if (sr && searchState) { const nt = searchState.net, r = nt.routes[+sr.dataset.sri]; if (r) { etaCtx = { r, i: +sr.dataset.si, nt }; $('#etaBox').hidden = false; loadEta(); } return; }
   const rt = e.target.closest('.rt[data-k]');
   if (rt) { const c = rt.closest('.res'); if (c) showEta(+c.dataset.idx, +rt.dataset.k, rt.dataset.a); return; }
-  const el = e.target.closest('.res'); if (el) selectResult(+el.dataset.idx);
+  const legEl = e.target.closest('.rc-leg[data-k]');
+  const el = e.target.closest('.res');
+  if (legEl && el && +el.dataset.idx === selectedIdx && current[selectedIdx] && current[selectedIdx].ev.legs.length > 1) {
+    const k = +legEl.dataset.k;
+    showGhostLeg(activeGhostLeg === k ? -1 : k);
+    return;
+  }
+  if (el) selectResult(+el.dataset.idx);
 });
 $('#results').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { const el = e.target.closest('.res'); if (el) { e.preventDefault(); selectResult(+el.dataset.idx); } } });
 $('#runDiag').onclick = runDiag;
