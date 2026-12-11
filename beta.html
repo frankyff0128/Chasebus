@@ -546,7 +546,7 @@ body.home-exp #locate{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 196px)
 </div>
 <div id="envWarn" class="banner" hidden style="position:fixed;z-index:1300;left:12px;right:12px;top:70px"></div>
 <button type="button" class="fab" id="btnSet" aria-label="設定"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
-<div class="brand">追巴士<span class="ver">v19.4</span></div>
+<div class="brand">追巴士<span class="ver">v19.5</span></div>
 <button type="button" class="fab" id="locate" aria-label="回到目前位置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="7" stroke-opacity=".35"/></svg></button>
 
 <div id="homeBox" class="open">
@@ -3205,7 +3205,7 @@ function traceOfficialParts(parts, P) {
   // 優先嚴格跟住官方線段的單行方向（正向／整條反向），唔准倒車抄捷徑（修正 116 堅拿道西逆線異形）；
   // 若個別段仍接唔通，容許單段搭橋而不丟棄整條官方公路線段
   const maxMiss = Math.max(1, Math.floor((P.length - 1) * 0.25));
-  const runDir = (adj, allowU, allowGap) => {
+  const runDir = (adj, allowU, allowGap, rev) => {
     const coords = []; let totalLen = 0, usedU = 0, missed = 0;
     for (let k = 1; k < P.length; k++) {
       const d = hav(P[k - 1].lat, P[k - 1].lng, P[k].lat, P[k].lng);
@@ -3220,17 +3220,17 @@ function traceOfficialParts(parts, P) {
       if (coords.length) coords.push(...sp.path.slice(1)); else coords.push(...sp.path);
     }
     if (allowGap && (P.length - 1 - missed) < Math.ceil((P.length - 1) * 0.6)) return null;
-    return { coords, avg: avgSnap, totalLen, usedU, missed };
+    return { coords, avg: avgSnap, totalLen, usedU, missed, rev };
   };
-  const rF = runDir(adjF, false, false), rR = runDir(adjR, false, false);
+  const rF = runDir(adjF, false, false, false), rR = runDir(adjR, false, false, true);
   if (rF && rR) return rF.totalLen <= rR.totalLen ? rF : rR;
   if (rF) return rF;
   if (rR) return rR;
-  const uF = runDir(adjF, true, false), uR = runDir(adjR, true, false);
+  const uF = runDir(adjF, true, false, false), uR = runDir(adjR, true, false, true);
   if (uF && uR) return uF.totalLen <= uR.totalLen ? uF : uR;
   if (uF) return uF;
   if (uR) return uR;
-  const gF = runDir(adjF, true, true), gR = runDir(adjR, true, true);
+  const gF = runDir(adjF, true, true, false), gR = runDir(adjR, true, true, true);
   if (gF && gR) return (gF.missed !== gR.missed) ? (gF.missed < gR.missed ? gF : gR) : (gF.totalLen <= gR.totalLen ? gF : gR);
   return gF || gR;
 }
@@ -3275,23 +3275,23 @@ async function routeLegOfficial(leg, P, nt) {
   try {
     const r = leg.r, idx = await loadRouteIndex(), seq = r.bound[r.co[0]] === 'I' ? 2 : 1, altSeq = seq === 1 ? 2 : 1;
     const cands = [...new Set([...(idx.get(r.co[0] + '|' + r.route + '|' + seq) || []), ...(idx.get(r.co[0] + '|' + r.route + '|' + altSeq) || [])])];
-    let best = null, bestParts = null;
+    const allP = (nt && r && r.stops && r.stops.length > P.length) ? r.stops.map(id => nt.stops.get(id)).filter(Boolean) : null;
+    let best = null, bestFull = null, bestScore = Infinity;
     for (const gid of cands.slice(0, 6)) {
       const parts = await routeGeoParts(gid); if (!parts) continue;
       const tr = traceOfficialParts(parts, P);
-      if (tr && (!best || tr.avg < best.avg)) {
-        best = tr; bestParts = parts;
-        if (best.avg <= 45) break;
+      if (!tr) continue;
+      const ftr = (allP && allP.length >= 2) ? traceOfficialParts(parts, allP) : null;
+      // 同時核對「成條線站點平均偏離」同「是否正向吻合」，避免只靠共用路段誤揀對面反方向（如干諾道中 vs 德輔道中）
+      const sc = (ftr ? ftr.avg : tr.avg + 120) + tr.avg * 0.4 + ((ftr ? ftr.rev : tr.rev) ? 35 : 0) + (tr.missed || 0) * 60 + (ftr ? (ftr.missed || 0) * 40 : 0);
+      if (sc < bestScore) {
+        best = tr; bestFull = ftr; bestScore = sc;
+        if (tr.avg <= 35 && !tr.rev && !tr.missed && (!allP || (ftr && ftr.avg <= 35 && !ftr.rev && !ftr.missed))) break;
       }
     }
     if (!best || !best.coords || best.coords.length < 2) return null;
     const coords = best.coords;
-    let fullCoords = null;
-    if (bestParts && nt && r && r.stops && r.stops.length > P.length) {
-      const allP = r.stops.map(id => nt.stops.get(id)).filter(Boolean);
-      const ftr = allP.length >= 2 ? traceOfficialParts(bestParts, allP) : null;
-      if (ftr && ftr.coords && ftr.coords.length >= 2) fullCoords = despur(ftr.coords);
-    }
+    const fullCoords = (bestFull && bestFull.coords && bestFull.coords.length >= 2) ? despur(bestFull.coords) : null;
     await ensureRoadTiles([coords.filter((_, i) => i % 10 === 0).map(c => ({ lat: c[0], lng: c[1] }))]);   // 載入沿途的道路中線，用來對應車速
     const segs = [];
     for (let q = 1; q < coords.length; q++) segs.push({ rid: ridAt(coords[q - 1], coords[q]), a: coords[q - 1], b: coords[q] });
