@@ -546,7 +546,7 @@ body.home-exp #locate{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 196px)
 </div>
 <div id="envWarn" class="banner" hidden style="position:fixed;z-index:1300;left:12px;right:12px;top:70px"></div>
 <button type="button" class="fab" id="btnSet" aria-label="設定"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
-<div class="brand">追巴士<span class="ver">v19.3</span></div>
+<div class="brand">追巴士<span class="ver">v19.4</span></div>
 <button type="button" class="fab" id="locate" aria-label="回到目前位置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="7" stroke-opacity=".35"/></svg></button>
 
 <div id="homeBox" class="open">
@@ -3300,9 +3300,25 @@ async function routeLegOfficial(leg, P, nt) {
 }
 function showGhostLeg(k) {
   ghostLayer.clearLayers();
-  activeGhostLeg = (k >= 0 && ghostData[k] && ghostData[k].length >= 2) ? k : -1;
+  const gd = k >= 0 ? ghostData[k] : null;
+  activeGhostLeg = (gd && gd.coords && gd.coords.length >= 2) ? k : -1;
   if (activeGhostLeg >= 0) {
-    L.polyline(ghostData[activeGhostLeg], { color: '#64748b', weight: 3.5, opacity: 0.42, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(ghostLayer);
+    const lineOpt = gd.dashed
+      ? { color: '#64748b', weight: 4.0, opacity: 0.74, dashArray: '6 6', lineCap: 'round', lineJoin: 'round', interactive: false }
+      : { color: '#64748b', weight: 4.2, opacity: 0.78, lineCap: 'round', lineJoin: 'round', interactive: false };
+    L.polyline(gd.coords, { color: '#ffffff', weight: 6.5, opacity: 0.72, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(ghostLayer);
+    L.polyline(gd.coords, lineOpt).addTo(ghostLayer);
+    // 其餘路段停站圓點：用實心灰點配幼白邊（無黑圈），同乘搭段嘅白心黑圈站點清楚區分，並可點擊查實時 ETA
+    if (gd.leg && gd.nt) {
+      const { leg, nt } = gd, r = leg.r;
+      r.stops.forEach((sid, si) => {
+        if (si >= leg.i && si <= leg.j) return;
+        const s = nt.stops.get(sid); if (!s) return;
+        const dot = L.circleMarker([s.lat, s.lng], { radius: 3.3, color: '#ffffff', weight: 1.3, opacity: 0.9, fillColor: '#64748b', fillOpacity: 0.9 }).addTo(ghostLayer);
+        dot.bindTooltip(esc((si + 1) + '. ' + s.name), { direction: 'top', offset: [0, -6] });
+        dot.on('click', ev => { L.DomEvent.stopPropagation(ev); etaCtx = { r, i: si, nt }; $('#etaBox').hidden = false; loadEta(); });
+      });
+    }
   }
   document.querySelectorAll('.rc-leg.ghost-on').forEach(el => el.classList.remove('ghost-on'));
   if (activeGhostLeg >= 0) {
@@ -3335,7 +3351,12 @@ async function drawRoad(idx, legs, nt, legLines) {
     const speeds = await speedsP;
     if (selectedIdx !== idx) return;
     // 其餘路段低調淡灰線：直達自動顯示；轉乘由用家點中邊程先亮邊程（做法 B）
-    ghostData = results.map(({ res }) => (res && res.fullCoords) || null);
+    ghostData = results.map(({ res, k }) => {
+      const leg = legs[k];
+      if (res && res.fullCoords && res.fullCoords.length >= 2) return { coords: res.fullCoords, dashed: false, leg, nt };
+      const fb = leg && leg.r ? leg.r.stops.map(id => nt.stops.get(id)).filter(Boolean).map(s => [s.lat, s.lng]) : null;
+      return fb && fb.length >= 2 ? { coords: fb, dashed: true, leg, nt } : null;
+    });
     if (legs.length === 1) showGhostLeg(0); else showGhostLeg(-1);
     // 基礎路線：8.5px 白邊＋5.5px 霧面黑灰單色主線
     for (const { res, col, k } of results) {
