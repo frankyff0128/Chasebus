@@ -452,7 +452,8 @@ body.typing #locate,body.typing .brand,body.typing #btnSet{opacity:0;pointer-eve
 .comet-beam{animation:cometGlide var(--cdur,3.2s) cubic-bezier(.35,.05,.25,1) infinite;pointer-events:none}
 @keyframes cometGlide{from{stroke-dashoffset:var(--cstart,400)}to{stroke-dashoffset:var(--cend,-120)}}
 @media (prefers-reduced-motion:reduce){.comet-beam{animation:none!important;opacity:0!important}}
-.hudpin{position:relative;display:inline-flex;align-items:center;gap:5px;padding:3px 7px 3px 6px;border-radius:4px;background:rgba(15,17,22,.94);border:1px solid rgba(255,255,255,.16);border-left:2.5px solid #e5484d;color:#f3f5f8;font-size:11px;line-height:1.1;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.42);transform:translate(-50%,calc(-100% - 9px))}
+.hudpin-wrap{background:none;border:0}
+.hudpin{position:relative;display:inline-flex;align-items:center;gap:5px;padding:4px 8px 4px 7px;border-radius:4px;background:rgba(15,17,22,.94);border:1px solid rgba(255,255,255,.16);border-left:2.5px solid #e5484d;color:#f3f5f8;font-size:11px;line-height:1.1;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.42);transform:translate(-50%,calc(-100% - 9px));cursor:pointer;pointer-events:auto}
 .hudpin.c{border-left-color:#38bdf8}
 .hudpin .hnum{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:9.5px;font-weight:600;color:#8e96a3;letter-spacing:.04em}
 .hudpin .hrt{font-weight:800;font-size:11.5px;letter-spacing:.02em;color:#f8fafc}
@@ -546,7 +547,7 @@ body.home-exp #locate{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 196px)
 </div>
 <div id="envWarn" class="banner" hidden style="position:fixed;z-index:1300;left:12px;right:12px;top:70px"></div>
 <button type="button" class="fab" id="btnSet" aria-label="設定"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
-<div class="brand">追巴士<span class="ver">v19.5</span></div>
+<div class="brand">追巴士<span class="ver">v19.7</span></div>
 <button type="button" class="fab" id="locate" aria-label="回到目前位置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="7" stroke-opacity=".35"/></svg></button>
 
 <div id="homeBox" class="open">
@@ -1760,9 +1761,9 @@ const pinIcon = (cls, txt) => {
   return L.divIcon({ className: '', html: `<div class="mpin ${cls}"><span>${esc(txt)}</span></div>`, iconSize: null, iconAnchor: [24, 12] });
 };
 const hudPin = (stepNum, r) => L.divIcon({
-  className: '',
+  className: 'hudpin-wrap',
   html: `<div class="hudpin${coCls(r)}"><span class="hnum">${String(stepNum).padStart(2, '0')}</span><span class="hrt">${esc(r.route)}</span></div>`,
-  iconSize: [0, 0], iconAnchor: [0, 0]
+  iconSize: null, iconAnchor: [0, 0]
 });
 /* 全程單一 60fps Canvas 2D 科技流動光軌：把各程串成單一條路徑，用 requestAnimationFrame 順滑繪製漸變光束，不疾格、縮放自動對位 */
 const CometFX = (() => {
@@ -1857,6 +1858,7 @@ const CometFX = (() => {
   return { setPath, clear, kick: () => { dirty = true; if (rawLatLngs && !raf && !reduced) raf = requestAnimationFrame(draw); } };
 })();
 const stopLayer = L.layerGroup().addTo(map);
+map.createPane('ghostPane'); map.getPane('ghostPane').style.zIndex = 390;
 const ghostLayer = L.layerGroup().addTo(map), routeLayer = L.layerGroup().addTo(map);
 let ghostData = [], activeGhostLeg = -1, previewRouteState = null;
 const pts = { o: null, d: null }; // {lat,lng,label,marker,gps}
@@ -3124,49 +3126,46 @@ async function routeGeoParts(gid) {
 function traceOfficialParts(parts, P) {
   if (!parts || !parts.length || P.length < 2) return null;
   const denseParts = parts.map(a => densify(a, 35));
-  const nodes = [], adjF = [], adjR = [], adjU = [], keyMap = new Map(), ends = [];
-  const nodeOf = (lat, lng) => {
+  const nodes = [], adjF = [], adjR = [], adjU = [], partOf = [], keyMap = new Map(), ends = [];
+  const nodeOf = (lat, lng, pi) => {
     const k = Math.round(lat * 2e4) + ',' + Math.round(lng * 2e4);
     let id = keyMap.get(k);
-    if (id === undefined) { id = nodes.length; nodes.push([lat, lng]); adjF.push([]); adjR.push([]); adjU.push([]); keyMap.set(k, id); }
+    if (id === undefined) { id = nodes.length; nodes.push([lat, lng]); adjF.push([]); adjR.push([]); adjU.push([]); partOf.push(new Set([pi])); keyMap.set(k, id); }
+    else partOf[id].add(pi);
     return id;
   };
-  for (const line of denseParts) {
-    let head = nodeOf(line[0][0], line[0][1]), prev = head;
+  denseParts.forEach((line, pi) => {
+    let head = nodeOf(line[0][0], line[0][1], pi), prev = head;
     for (let i = 1; i < line.length; i++) {
-      const cur = nodeOf(line[i][0], line[i][1]);
+      const cur = nodeOf(line[i][0], line[i][1], pi);
       if (cur === prev) continue;
       const w = hav(nodes[prev][0], nodes[prev][1], nodes[cur][0], nodes[cur][1]);
       adjF[prev].push([cur, w]); adjR[cur].push([prev, w]);
       adjU[prev].push([cur, w]); adjU[cur].push([prev, w]);
       prev = cur;
     }
-    ends.push({ head, tail: prev });
-  }
-  // 支段頭尾 120 米內微細斷口（如大橋駁口、收費廣場、隧道口）自動按方向搭橋接通，同時保留單行方向保護
-  const BRIDGE_M = 120;
+    ends.push({ head, tail: prev, pi });
+  });
+  // 跨支段 250 米內斷口／匯合點（如紅隧出口接東區走廊、大橋收費廣場、T 字匝道）自動接通，但唔會跨同一支段造成單行逆線抄捷徑
+  const BRIDGE_M = 250;
   for (let a = 0; a < ends.length; a++) {
-    for (let b = 0; b < ends.length; b++) {
-      if (a === b) continue;
-      const tA = ends[a].tail, hB = ends[b].head;
-      if (tA !== hB) {
-        const d = hav(nodes[tA][0], nodes[tA][1], nodes[hB][0], nodes[hB][1]);
-        if (d <= BRIDGE_M) {
-          adjF[tA].push([hB, d]); adjR[hB].push([tA, d]);
-          adjU[tA].push([hB, d]); adjU[hB].push([tA, d]);
-        }
-      }
-      if (a < b) {
-        const tB = ends[b].tail, hA = ends[a].head;
-        if (tA !== tB) {
-          const dTT = hav(nodes[tA][0], nodes[tA][1], nodes[tB][0], nodes[tB][1]);
-          if (dTT <= BRIDGE_M) { adjU[tA].push([tB, dTT]); adjU[tB].push([tA, dTT]); }
-        }
-        if (hA !== hB) {
-          const dHH = hav(nodes[hA][0], nodes[hA][1], nodes[hB][0], nodes[hB][1]);
-          if (dHH <= BRIDGE_M) { adjU[hA].push([hB, dHH]); adjU[hB].push([hA, dHH]); }
-        }
-      }
+    const { head: hA, tail: tA, pi } = ends[a];
+    let bestT = -1, bestTd = BRIDGE_M + 1;
+    let bestH = -1, bestHd = BRIDGE_M + 1;
+    for (let v = 0; v < nodes.length; v++) {
+      if (partOf[v].has(pi)) continue;
+      const dt = hav(nodes[tA][0], nodes[tA][1], nodes[v][0], nodes[v][1]);
+      if (dt < bestTd) { bestTd = dt; bestT = v; }
+      const dh = hav(nodes[hA][0], nodes[hA][1], nodes[v][0], nodes[v][1]);
+      if (dh < bestHd) { bestHd = dh; bestH = v; }
+    }
+    if (bestT >= 0) {
+      adjF[tA].push([bestT, bestTd]); adjR[bestT].push([tA, bestTd]);
+      adjU[tA].push([bestT, bestTd]); adjU[bestT].push([tA, bestTd]);
+    }
+    if (bestH >= 0) {
+      adjF[bestH].push([hA, bestHd]); adjR[hA].push([bestH, bestHd]);
+      adjU[bestH].push([hA, bestHd]); adjU[hA].push([bestH, bestHd]);
     }
   }
   if (nodes.length < 2) return null;
@@ -3213,7 +3212,7 @@ function traceOfficialParts(parts, P) {
       let sp = shortest(adj, snaps[k - 1].i, snaps[k].i, lim);
       if (!sp && allowU) { sp = shortest(adjU, snaps[k - 1].i, snaps[k].i, Math.max(900, 2.4 * d + 600)); if (sp) usedU++; }
       if (!sp) {
-        if (!allowGap || ++missed > maxMiss) return null;
+        if (!allowGap || d > 800 || ++missed > maxMiss) return null;
         sp = { len: d, path: [nodes[snaps[k - 1].i], nodes[snaps[k].i]] };
       }
       totalLen += sp.len;
@@ -3304,9 +3303,9 @@ function showGhostLeg(k) {
   activeGhostLeg = (gd && gd.coords && gd.coords.length >= 2) ? k : -1;
   if (activeGhostLeg >= 0) {
     const lineOpt = gd.dashed
-      ? { color: '#64748b', weight: 4.0, opacity: 0.74, dashArray: '6 6', lineCap: 'round', lineJoin: 'round', interactive: false }
-      : { color: '#64748b', weight: 4.2, opacity: 0.78, lineCap: 'round', lineJoin: 'round', interactive: false };
-    L.polyline(gd.coords, { color: '#ffffff', weight: 6.5, opacity: 0.72, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(ghostLayer);
+      ? { pane: 'ghostPane', color: '#64748b', weight: 4.0, opacity: 0.74, dashArray: '6 6', lineCap: 'round', lineJoin: 'round', interactive: false }
+      : { pane: 'ghostPane', color: '#64748b', weight: 4.2, opacity: 0.78, lineCap: 'round', lineJoin: 'round', interactive: false };
+    L.polyline(gd.coords, { pane: 'ghostPane', color: '#ffffff', weight: 6.5, opacity: 0.72, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(ghostLayer);
     L.polyline(gd.coords, lineOpt).addTo(ghostLayer);
     // 其餘路段停站圓點：用實心灰點配幼白邊（無黑圈），同乘搭段嘅白心黑圈站點清楚區分，並可點擊查實時 ETA
     if (gd.leg && gd.nt) {
@@ -3314,7 +3313,7 @@ function showGhostLeg(k) {
       r.stops.forEach((sid, si) => {
         if (si >= leg.i && si <= leg.j) return;
         const s = nt.stops.get(sid); if (!s) return;
-        const dot = L.circleMarker([s.lat, s.lng], { radius: 3.3, color: '#ffffff', weight: 1.3, opacity: 0.9, fillColor: '#64748b', fillOpacity: 0.9 }).addTo(ghostLayer);
+        const dot = L.circleMarker([s.lat, s.lng], { pane: 'ghostPane', radius: 3.3, color: '#ffffff', weight: 1.3, opacity: 0.9, fillColor: '#64748b', fillOpacity: 0.9 }).addTo(ghostLayer);
         dot.bindTooltip(esc((si + 1) + '. ' + s.name), { direction: 'top', offset: [0, -6] });
         dot.on('click', ev => { L.DomEvent.stopPropagation(ev); etaCtx = { r, i: si, nt }; $('#etaBox').hidden = false; loadEta(); });
       });
