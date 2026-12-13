@@ -526,6 +526,12 @@ body.home-exp #locate{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 196px)
 .vanepuck .navarrow{width:28px;height:28px;transform-origin:50% 50%;transition:transform .16s linear;filter:drop-shadow(0 2px 5px rgba(0,0,0,.45))}
 .vanepuck svg{width:28px;height:28px;display:block}
 
+/* v19.9 Beta 開發者儀表板樣式 */
+.beta-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0 10px}
+.beta-kpi{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:7px 9px}
+.beta-kpi b{display:block;font-size:11px;color:#9aa4b2;font-weight:600;margin-bottom:2px}
+.beta-kpi span{font-size:12.5px;color:#eef2f6;font-variant-numeric:tabular-nums}
+
 /* v19.3 轉乘單程全線淡灰預覽高亮提示 */
 .rc-leg{border-radius:10px;transition:background .15s}
 .res[aria-selected="true"] .rc-leg{cursor:pointer}
@@ -547,7 +553,7 @@ body.home-exp #locate{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 196px)
 </div>
 <div id="envWarn" class="banner" hidden style="position:fixed;z-index:1300;left:12px;right:12px;top:70px"></div>
 <button type="button" class="fab" id="btnSet" aria-label="設定"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
-<div class="brand">追巴士<span class="ver">v19.8</span></div>
+<div class="brand">追巴士<span class="ver">v19.9</span></div>
 <button type="button" class="fab" id="locate" aria-label="回到目前位置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="7" stroke-opacity=".35"/></svg></button>
 
 <div id="homeBox" class="open">
@@ -605,15 +611,18 @@ body.home-exp #locate{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 196px)
   </div>
   <div class="set-foot">追巴士 · By Frankie</div>
   <div id="dbgBox" hidden>
-    <div class="card"><b>測試專用（只有創作者網址顯示）</b><p class="hint" id="secStat"></p>
-    <b>資料測試</b>
-    <p class="hint">檢查程式能不能讀到巴士路線和到站資料。按開始測試，完成後按「複製結果」。</p>
-    <div class="row"><button class="b primary" id="runDiag" style="width:auto">開始測試</button><button class="b" id="copyDiag">複製結果</button></div>
-    <div class="row" style="margin-top:8px"><button class="b" id="cmpTest">指南針測試</button></div>
-    <div id="cmpBox" hidden style="text-align:center;margin:12px 0"><div id="cmpArrow" style="display:inline-block;width:0;height:0;border-left:22px solid transparent;border-right:22px solid transparent;border-bottom:56px solid #f7c600;transition:transform .18s linear"></div><div id="cmpTxt" class="hint"></div></div>
-    <ul class="diag" id="diagList"></ul>
-    <textarea id="diagText" hidden readonly aria-label="測試結果文字"></textarea>
-  </div>
+    <div class="card">
+      <b>Beta 開發者診斷（僅測試網址顯示）</b>
+      <p class="hint" id="secStat" style="margin:4px 0 6px"></p>
+      <div id="betaDash" class="beta-grid"></div>
+      <div class="row" style="flex-wrap:wrap;gap:6px">
+        <button type="button" class="b primary" id="copyDiag" style="flex:1;min-width:140px">複製今次行程診斷</button>
+        <button type="button" class="b" id="runDiag" style="flex:1;min-width:120px">API 存活檢查</button>
+        <button type="button" class="b" id="clrCacheBtn" style="width:100%">僅清路線／步行快取（保留屋企）</button>
+      </div>
+      <ul class="diag" id="diagList"></ul>
+      <textarea id="diagText" hidden readonly aria-label="診斷報告文字"></textarea>
+    </div>
   </div>
 </aside>
 
@@ -666,7 +675,9 @@ const isHubStop = s => !!(s && s.name && HUB_RE.test(s.name));
 /* ---------- 真實步行距離：地政總署 Map API 行人路線。查到就用，查不到就退回直線估算 ---------- */
 const PED = 'https://mapapi.hkmapservice.gov.hk/PedRoute/NAServer/route/';
 const pedCache = new Map(), pedPath = new Map(); let pedMode = null, pedFails = 0, pedOk = 0, pedCoolUntil = 0;
-const DEBUG = /beta|debug/i.test(location.pathname) || /[?&]debug=1/.test(location.search);   // 只有創作者的測試網址才顯示資料測試與除錯檢查
+const DEBUG = /beta|debug/i.test(location.pathname) || /[?&]debug=1/.test(location.search);   // 只有創作者的測試網址才顯示 Beta 診斷與除錯檢查
+const betaStats = { road: { official: 0, tdas: 0, roadnet: 0, straight: 0 }, walk: { ped: 0, centerline: 0, straight: 0 }, eta: { kmb: [0, 0], ctb: [0, 0], nlb: [0, 0], mtr: [0, 0] } };
+let lastGpsAcc = null, dedupeLog = [], lastRoadDiag = [], lastWalkDiag = [];
 /* 參數：全部集中在這裏，方便測試時調整 */
 const SPEED = { rO: 400, rD: 700, trMin: 5, maxRides: 3, directN: 40, directKeys: 160, firstKeys: 100, chosenKeys: 300, extraPlans: 80, extraKeys: 500, suppKeys: 500, suppSpots: 999, originStops: 25, etaMs: 8000, phaseMs: 6000, walkMs: 3000, refineN: 16, beam: 150, merge: 1, spec: 0, budgetMs: 6000, hubs: 1, nocache: 0, sched: 1, op: 1, nightSlack: 30, opHorizon: 75, shiftN: 12, shiftKeys: 120, waitSaveMin: 5, waitSaveSlack: 5, ctbSampleMax: 4, tr2Share: 0.3 };
 { const q = new URLSearchParams(location.search); for (const k of Object.keys(SPEED)) if (q.has(k) && isFinite(+q.get(k))) SPEED[k] = +q.get(k); }   // 測試用：網址後面加 ?rides=… 之類可以覆蓋（例如 ?maxRides=3&merge=0）
@@ -1894,7 +1905,7 @@ function toast(t) { const e = $('#toast'); e.textContent = t; e.hidden = false; 
 function setStatus(t) {
   if (statusLog[statusLog.length - 1] !== t) { statusLog.push(new Date().toLocaleTimeString('zh-HK') + ' ' + t); if (statusLog.length > 40) statusLog.shift(); }
   if (progT && !/準備全港/.test(t)) progSet(progV + (92 - progV) * 0.04);
-  if (!/^完成/.test(t) && /失敗|找不到|用不了|未能|不在香港|沒有允許/.test(t)) toast(t);
+  if (!/^完成/.test(t) && !/路線來源：/.test(t) && /失敗|找不到|用不了|未能|不在香港|沒有允許/.test(t)) toast(t);
 }
 const openBox = () => $('#homeBox').classList.add('open');
 function setView(v) {
@@ -1914,10 +1925,10 @@ function setView(v) {
 let navId = null, navLast = 0, navMarker = null, navLine = null, lastBounds = null;
 const VANE_SVG = '<div class="vanepuck"><div class="navarrow"><svg viewBox="0 0 28 28" fill="none"><path d="M14 2L23.5 23.5L14 18.8L4.5 23.5L14 2Z" fill="#14171e" stroke="#ffffff" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 4.5V18.2" stroke="#cbd5e1" stroke-width="1.2" stroke-linecap="round"/></svg></div></div>';
 const arrowIcon = L.divIcon({ className: '', html: VANE_SVG, iconSize: [34, 34], iconAnchor: [17, 17] });
-let hSin = 0, hCos = 1, hInit = false, hLast = 0, hShown = null, hCum = 0, gpsMoving = false, cmpOn = false, cmpTimer = null;
+let hSin = 0, hCos = 1, hInit = false, hLast = 0, hShown = null, hCum = 0, gpsMoving = false;
 function setArrow(deg) {
   const el = navMarker && navMarker.getElement(), a = el && el.querySelector('.navarrow'); if (a) a.style.transform = 'rotate(' + deg + 'deg)';
-  if (cmpOn) { $('#cmpArrow').style.transform = 'rotate(' + deg + 'deg)'; const d = ((deg % 360) + 360) % 360; $('#cmpTxt').textContent = Math.round(d) + '°　' + ['北', '東北', '東', '東南', '南', '西南', '西', '西北'][Math.round(d / 45) % 8] + '（箭咀向上＝手機指向的方向）'; }
+  
 }
 /* 方向：先把角度平滑（用圓周平均，避免 359°→1° 亂跳），每 0.12 秒最多更新一次，變化不足 4° 不動；轉動時沿最短方向轉 */
 function pushHeading(h, w) {
@@ -2037,7 +2048,8 @@ async function useGpsAsOrigin(silent) {
   if (!silent) setStatus('正在取得你的位置…');
   try {
     const p = await getPos();
-    const { latitude: la, longitude: lo } = p.coords;
+    const { latitude: la, longitude: lo, accuracy: acc } = p.coords;
+    lastGpsAcc = isFinite(acc) ? Math.round(acc) : null;
     if (!inHK(la, lo)) { setStatus('你的位置不在香港範圍內，請輸入起點或在地圖點選。'); return false; }
     setPoint('o', la, lo, '目前位置', true);
     setStatus(pts.d ? '可以搜索了。' : '起點已設為目前位置，請輸入終點。');
@@ -2185,7 +2197,7 @@ async function runSearch(boost) {
   const boostRange = boost === true;   // 注意：按鈕點擊也會傳進一個事件，所以要明確等於 true 才算
 
   const go = $('#go'); go.disabled = true; openBox(); progStart();
-  schedUsed = 0; traceLog = []; const traceName = DEBUG ? new URLSearchParams(location.search).get('trace') : null; const T0 = performance.now(); tmLog = []; const tm = l => tmLog.push(l + '：' + ((performance.now() - T0) / 1000).toFixed(1) + ' 秒');
+  schedUsed = 0; traceLog = []; dedupeLog = []; const traceName = DEBUG ? new URLSearchParams(location.search).get('trace') : null; const T0 = performance.now(); tmLog = []; const tm = l => tmLog.push(l + '：' + ((performance.now() - T0) / 1000).toFixed(1) + ' 秒');
   $('#selInfo').innerHTML = '';
   $('#results').innerHTML = '<div class="grp g-d">直達</div><div class="skel"></div><div class="skel"></div><div class="grp g-t">駁車</div><div class="skel"></div><div class="skel"></div>';   // 骨架屏：搜索期間先顯示結果頁的輪廓
   setView('results'); $('#sum').classList.add('pulse');
@@ -2322,7 +2334,12 @@ async function runSearch(boost) {
         for (const x of arr) {
           const idx = out.findIndex(c => sameCorridor(x, c));
           if (idx < 0) out.push(x);
-          else if (betterPlan(x, out[idx])) out[idx] = x;
+          else {
+            const win = betterPlan(x, out[idx]);
+            const dropped = win ? out[idx] : x, kept = win ? x : out[idx];
+            if (dedupeLog.length < 30) dedupeLog.push(dropped.plan.legs.map(l => `${l.r.route}(${l.r.co[0]})`).join('→') + ' 合併至 ' + kept.plan.legs.map(l => `${l.r.route}(${l.r.co[0]})`).join('→'));
+            if (win) out[idx] = x;
+          }
         }
         arr.splice(0, arr.length, ...out);
       };
@@ -2853,9 +2870,10 @@ function renderResults(searching) {
     (nDirect ? `<div class="grp g-d">直達</div>` + dHtml : '') +
     (current.length > nDirect ? `<div class="grp g-t">駁車</div>` + tHtml : '') +
     (rest > 0 ? `<button class="b" id="more" style="width:100%">顯示更多（還有 ${rest} 個）</button>` : '') +
-    (DEBUG ? `<details class="dbg"><summary>除錯檢查</summary><div>起終點附近靜態找到 ${directReport.length} 個直達方案</div>${tmLog.map(x => '<div>⏱ ' + esc(x) + '</div>').join('')}${walkLog.map(x => '<div>🚶 ' + esc(x) + '</div>').join('')}${traceLog.map(x => '<div>🔎 ' + esc(x) + '</div>').join('')}${statusLog.slice(-14).map(x => '<div>' + esc(x) + '</div>').join('')}<div>${esc(chaseInfo)}</div>${dbgPlans.map(x => '<div>' + esc(x) + '</div>').join('')}${directReport.length ? directReport.map(x => '<div>' + esc(x) + '</div>').join('') : '<div>找不到任何直達路線：起點和終點附近沒有同一條路線經過。</div>'}</details>` : '');
+    (DEBUG ? `<details class="dbg"><summary>Beta 行程診斷（直達候選 ${directReport.length} · 去重 ${dedupeLog.length}）</summary><div style="margin:6px 0"><button type="button" class="b primary" id="copyTripInline" style="width:100%">複製今次行程診斷</button></div>${tmLog.map(x => '<div>⏱ ' + esc(x) + '</div>').join('')}${dedupeLog.slice(0, 8).map(x => '<div>🔀 ' + esc(x) + '</div>').join('')}${statusLog.slice(-6).map(x => '<div>' + esc(x) + '</div>').join('')}</details>` : '');
   const more = $('#more');
   if (more) more.onclick = () => { shownD = Math.min(nDirect, shownD + 5); shownT = Math.min(current.length - nDirect, shownT + 10); renderResults(); };
+  const cti = $('#copyTripInline'); if (cti) cti.onclick = () => copyDiag(cti);
 }
 
 /* ---------- 道路網絡：把兩個巴士站之間的直線貼到道路上，並找出途經的擠塞路段 ----------
@@ -3315,7 +3333,7 @@ async function routeLegOfficial(leg, P, nt) {
     await ensureRoadTiles([coords.filter((_, i) => i % 10 === 0).map(c => ({ lat: c[0], lng: c[1] }))]);   // 載入沿途的道路中線，用來對應車速
     const segs = [];
     for (let q = 1; q < coords.length; q++) segs.push({ rid: ridAt(coords[q - 1], coords[q]), a: coords[q - 1], b: coords[q] });
-    return { coords, segs, ok: 1, total: 1, fullCoords };
+    return { coords, segs, ok: 1, total: 1, fullCoords, avg: Math.round(best.avg), rev: !!best.rev, missed: best.missed || 0, usedU: best.usedU || 0 };
   } catch (e) { return null; }
 }
 function showGhostLeg(k) {
@@ -3361,15 +3379,23 @@ async function drawRoad(idx, legs, nt, legLines) {
         res = await routeLegTdas(pts[k]); src = '政府駕駛路線';                      // 2. 政府駕駛路線服務
         if (res.ok < Math.ceil(res.total * 0.5)) { res = routeLeg(pts[k]); src = res.ok ? '自行計算' : '直線'; }   // 3. 用道路中線自己計算
       }
+      if (src === '官方路線形狀') betaStats.road.official++;
+      else if (src === '政府駕駛路線') betaStats.road.tdas++;
+      else if (src === '自行計算') betaStats.road.roadnet++;
+      else betaStats.road.straight++;
       setStatus(`第 ${k + 1} 程路線來源：${src}（貼路 ${res.ok}／${res.total}；政府服務累計成功 ${tdasOk} 次、失敗 ${tdasDead} 次）`);
       res.coords = despur(res.coords);
-      results.push({ res, col: LEG_COLORS[k % LEG_COLORS.length], k });
+      results.push({ res, col: LEG_COLORS[k % LEG_COLORS.length], k, src });
       if (selectedIdx !== idx) return;
     }
     roadCache.set(ckey, results);
     }
     const speeds = await speedsP;
     if (selectedIdx !== idx) return;
+    lastRoadDiag = results.map(({ res, k, src }) => ({
+      leg: k + 1, route: legs[k].r.route, co: legs[k].r.co[0], src: src || '快取',
+      avg: res.avg ?? null, rev: res.rev ?? null, missed: res.missed ?? 0, ok: res.ok, total: res.total
+    }));
     // 其餘路段低調淡灰線：直達自動顯示；轉乘由用家點中邊程先亮邊程（做法 B）
     ghostData = results.map(({ res, k }) => {
       const leg = legs[k];
@@ -3495,12 +3521,17 @@ async function selectResult(idx) {
       if (changed) { item.plan = finP; item.ev = finE; ev = finE; renderResults(false); }
     }
   }
+  lastWalkDiag = [];
   const allPts = [[pts.o.lat, pts.o.lng], [pts.d.lat, pts.d.lng]], pendingWalks = [];
   const walk = (a, b, col) => {
-    const path = pedPath.get(pedKey(a, b));
+    const k = a && b ? pedKey(a, b) : '', path = k ? pedPath.get(k) : null;
+    const rawD = a && b ? Math.round(hav(a.lat, a.lng, b.lat, b.lng)) : 0;
     const pl = L.polyline(path || [[a.lat, a.lng], [b.lat, b.lng]], { color: '#181b22', weight: path ? 3.5 : 2.5, opacity: path ? .82 : .38, dashArray: path ? '1 7' : '4 6', lineCap: 'round' }).addTo(routeLayer);   // 查到真實路線用深色點線，查不到的估算直線畫成淡色虛線
-    if (path) allPts.push(...path);
-    else if (a && b && hav(a.lat, a.lng, b.lat, b.lng) >= 25) pendingWalks.push({ a, b, pl });
+    const wd = { idx: lastWalkDiag.length + 1, src: path ? 'PedRoute' : '直線', m: path ? Math.round(pedCache.get(k) || rawD) : rawD };
+    lastWalkDiag.push(wd);
+    if (path) { betaStats.walk.ped++; allPts.push(...path); }
+    else if (rawD >= 25) pendingWalks.push({ a, b, pl, wd });
+    else betaStats.walk.straight++;
   };
   prev = pts.o;
   const legLines = [];
@@ -3536,7 +3567,7 @@ async function upgradeWalkLines(idx, pendingWalks, item, nt) {
   let updatedPed = false;
   for (const pw of pendingWalks) {
     if (selectedIdx !== idx) return;
-    const { a, b, pl } = pw, k = pedKey(a, b);
+    const { a, b, pl, wd } = pw, k = pedKey(a, b);
     // 第 1 層：背景再查一次 PedRoute（force=true，含無 travelMode 重試）
     if (!pedPath.has(k)) {
       await Promise.race([pedRoute(a, b, true), new Promise(r => setTimeout(r, 8000))]);
@@ -3546,10 +3577,12 @@ async function upgradeWalkLines(idx, pendingWalks, item, nt) {
     if (p1 && p1.length >= 2) {
       pl.setLatLngs(p1);
       pl.setStyle({ weight: 3.5, opacity: .82, dashArray: '1 7' });
+      betaStats.walk.ped++; if (wd) { wd.src = 'PedRoute(背景補畫)'; wd.m = Math.round(pedCache.get(k) || wd.m); }
       updatedPed = true;
       continue;
     }
     // 第 2 層：地政總署道路中線雙向街道步行備援
+    let gotStreet = false;
     try {
       await ensureRoadTiles([[a, b]]);
       if (selectedIdx !== idx) return;
@@ -3559,8 +3592,11 @@ async function upgradeWalkLines(idx, pendingWalks, item, nt) {
         const streetPath = [[a.lat, a.lng], ...rn.coords, [b.lat, b.lng]];
         pl.setLatLngs(streetPath);
         pl.setStyle({ weight: 3.0, opacity: .68, dashArray: '2 6' });
+        betaStats.walk.centerline++; if (wd) { wd.src = 'CENTERLINE'; wd.m = Math.round(rn.len); }
+        gotStreet = true;
       }
     } catch (e) { /* 第 3 層兜底：維持淡色直線虛線 */ }
+    if (!gotStreet) betaStats.walk.straight++;
   }
   if (updatedPed && selectedIdx === idx && searchState && searchState.store && item) {
     const rCtx = { now: searchState.now, store: searchState.store, stops: nt.stops, o: pts.o, d: pts.d };
@@ -3602,338 +3638,159 @@ function showEta(idx, k, a) {
   $('#etaBox').hidden = false; loadEta();
 }
 
-/* ---------- 資料測試（只檢查巴士路線與到站資料） ---------- */
-const diagLines = [];
-const WFS = 'https://portal.csdi.gov.hk/server/services/common/td_rcd_1638949160594_2844/MapServer/WFSServer';
-const wfsLayer = async () => {
-  const t = await getText(WFS + '?service=WFS&request=GetCapabilities', 30000);
-  const d = new DOMParser().parseFromString(t, 'text/xml');
-  const names = [...d.getElementsByTagNameNS('*', 'FeatureType')].map(f => { const n = f.getElementsByTagNameNS('*', 'Name')[0]; return n ? n.textContent : ''; }).filter(Boolean);
-  return { names, pick: names.find(n => /center|centre|rcl/i.test(n)) || names[0] };
-};
-const tests = [
-  ['營運時間資料（hkbus 班次 freq）', async () => {
-    let j = null; for (const u of SEC_URLS) { try { j = await getJSON(u, 240000, 1); break; } catch (e) { /* 試下一個 */ } }
-    if (!j) throw new Error('讀不到 hkbus 資料');
-    const list = Object.values(j.routeList || {}), withF = list.filter(e => e.freq && Object.keys(e.freq).length);
-    const show = r => { const e = list.find(x => x.route === r && (x.co || []).some(c => c === 'ctb' || c === 'kmb')); return e ? `${e.route}(${(e.co || []).join('+')}) freq=${JSON.stringify(e.freq).slice(0, 240)}` : r + ' 找不到'; };
-    return `共 ${list.length} 條，有班次資料 ${withF.length} 條；${show('N118')}；${show('101')}；${show('N8P')}`;
-  }],
-  ['巴士路線線形：只取欄位、不取形狀（看大小和速度）', async () => {
-    const base = 'https://portal.csdi.gov.hk/server/services/common/td_rcd_1638844988873_41214/MapServer/WFSServer', t0 = Date.now();
-    const t = await getText(base + '?service=WFS&version=2.0.0&request=GetFeature&typeNames=csdi:FB_ROUTE_LINE&outputFormat=GEOJSON&srsName=EPSG:4326&propertyName=ROUTE_ID,ROUTE_SEQ,COMPANY_CODE,ROUTE_NAMEE', 90000);
-    const g = JSON.parse(t), f = g.features && g.features[0];
-    return `${(g.features || []).length} 筆、${Math.round(t.length / 1024)} KB、${Date.now() - t0} 毫秒；形狀 ${f && f.geometry ? '仍有（' + f.geometry.type + '）' : '已省略'}；第一筆 ${f ? JSON.stringify(f.properties).slice(0, 160) : '無'}`;
-  }],
-  ['巴士路線線形：用編號取單一路線（resourceId）和取 50 筆的大小', async () => {
-    const base = 'https://portal.csdi.gov.hk/server/services/common/td_rcd_1638844988873_41214/MapServer/WFSServer', q = '?service=WFS&version=2.0.0&request=GetFeature&typeNames=csdi:FB_ROUTE_LINE&outputFormat=GEOJSON&srsName=EPSG:4326';
-    const out = [];
-    try { const g = await getJSON(base + q + '&resourceId=FB_ROUTE_LINE.5', 30000, 1); out.push('resourceId=FB_ROUTE_LINE.5：取回 ' + (g.features || []).length + ' 筆'); } catch (e) { out.push('resourceId 失敗：' + e.message); }
-    try { const t0 = Date.now(), t = await getText(base + q + '&count=50', 60000); out.push('取 50 筆形狀：' + Math.round(t.length / 1024) + ' KB、' + (Date.now() - t0) + ' 毫秒'); } catch (e) { out.push('取 50 筆失敗：' + e.message); }
-    return out.join('；');
-  }],
-  ['巴士路線線形：圖層與樣本（空間數據共享平台 WFS，網址為推測）', async () => {
-    const base = 'https://portal.csdi.gov.hk/server/services/common/td_rcd_1638844988873_41214/MapServer/WFSServer';
-    const t = await getText(base + '?service=WFS&request=GetCapabilities', 30000);
-    const d = new DOMParser().parseFromString(t, 'text/xml');
-    const names = [...d.getElementsByTagNameNS('*', 'FeatureType')].map(f => { const n = f.getElementsByTagNameNS('*', 'Name')[0]; return n ? n.textContent : ''; }).filter(Boolean);
-    if (!names.length) throw new Error('讀到回應但找不到圖層：' + t.slice(0, 160));
-    let out = `圖層 ${names.length} 個：${names.join('、').slice(0, 200)}`;
-    for (const nm of names.slice(0, 3)) {
-      try {
-        const g = await getJSON(base + '?service=WFS&version=2.0.0&request=GetFeature&typeNames=' + encodeURIComponent(nm) + '&count=2&outputFormat=GEOJSON&srsName=EPSG:4326', 30000, 1);
-        const f = g.features && g.features[0];
-        out += `；【${nm}】` + (f ? `形狀 ${f.geometry && f.geometry.type}，欄位 ${Object.keys(f.properties || {}).join(',')}，第一筆 ${JSON.stringify(f.properties).slice(0, 200)}` : '沒有資料');
-      } catch (e) { out += `；【${nm}】查詢失敗：${e.message}`; }
-    }
-    return out;
-  }],
-  ['巴士路線線形：用欄位篩選一條路線（試幾種寫法）', async () => {
-    const base = 'https://portal.csdi.gov.hk/server/services/common/td_rcd_1638844988873_41214/MapServer/WFSServer';
-    const t = await getText(base + '?service=WFS&request=GetCapabilities', 30000);
-    const d = new DOMParser().parseFromString(t, 'text/xml');
-    const names = [...d.getElementsByTagNameNS('*', 'FeatureType')].map(f => { const n = f.getElementsByTagNameNS('*', 'Name')[0]; return n ? n.textContent : ''; }).filter(Boolean);
-    const q = nm => base + '?service=WFS&version=2.0.0&request=GetFeature&typeNames=' + encodeURIComponent(nm) + '&outputFormat=GEOJSON&srsName=EPSG:4326';
-    const res = [];
-    for (const nm of names.slice(0, 3)) {
-      const g = await getJSON(q(nm) + '&count=1', 30000, 1).catch(() => null);
-      const f = g && g.features && g.features[0]; if (!f) continue;
-      const key = Object.keys(f.properties).find(k => /^route_?id$/i.test(k)) || Object.keys(f.properties).find(k => /route/i.test(k));
-      if (!key) { res.push(`【${nm}】沒有路線編號欄位`); continue; }
-      const val = f.properties[key], lit = typeof val === 'number' ? val : String(val);
-      const fes = ref => '<fes:Filter xmlns:fes="http://www.opengis.net/fes/2.0"><fes:PropertyIsEqualTo><fes:ValueReference>' + ref + '</fes:ValueReference><fes:Literal>' + lit + '</fes:Literal></fes:PropertyIsEqualTo></fes:Filter>';
-      const tries = [['FES 欄位名', q(nm) + '&filter=' + encodeURIComponent(fes(key))], ['FES 圖層名:欄位名', q(nm) + '&filter=' + encodeURIComponent(fes(nm.split(':')[0] + ':' + key))], ['CQL', q(nm) + '&cql_filter=' + encodeURIComponent(key + '=' + (typeof lit === 'number' ? lit : "'" + lit + "'"))]];
-      for (const [label, url] of tries) {
-        try { const r = await getJSON(url, 30000, 1); res.push(`【${nm}】${label}（${key}=${lit}）：取回 ${(r.features || []).length} 筆`); }
-        catch (e) { res.push(`【${nm}】${label}：失敗 ${e.message}`); }
-      }
-    }
-    return res.join('；') || '沒有取得樣本';
-  }],
-  ['政府駕駛路線服務（運輸署 TDAS，出行易駕駛路線同一個來源）', async () => {
-    const t0 = Date.now();
-    let r;
-    try { r = await fetch('https://tdas-api.hkemobility.gov.hk/tdas/api/route', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ start: { lat: 22.3193, long: 114.1694 }, end: { lat: 22.3236, long: 114.1695 }, lang: 'en', type: 'ST' }) }); }
-    catch (e) {
-      let probe;
-      try { await fetch('https://tdas-api.hkemobility.gov.hk/tdas/api/route', { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: '{}' }); probe = '伺服器連得上，但瀏覽器不讓網頁讀取回應（伺服器暫時回傳錯誤、限制請求次數，或跨網站設定改變）'; }
-      catch (e2) { probe = '連伺服器都連不上（網絡、防火牆、VPN 或伺服器暫停）'; }
-      throw new Error('Failed to fetch；診斷：' + probe);
-    }
-    if (!r.ok) throw new Error('伺服器回應 ' + r.status);
-    const j = await r.json(), ms = Date.now() - t0;
-    const seg = (j.route && j.route[0] && j.route[0].segment) || [], rids = seg.flatMap(x => x.rid || []);
-    let wfs = '';
-    try {
-      const ids = [...new Set(rids)].slice(0, 6);
-      const one = id => `<fes:PropertyIsEqualTo><fes:ValueReference>ROUTE_ID</fes:ValueReference><fes:Literal>${id}</fes:Literal></fes:PropertyIsEqualTo>`;
-      const f = '<fes:Filter xmlns:fes="http://www.opengis.net/fes/2.0">' + (ids.length > 1 ? '<fes:Or>' + ids.map(one).join('') + '</fes:Or>' : one(ids[0])) + '</fes:Filter>';
-      const g = await getJSON(WFS + '?service=WFS&version=2.0.0&request=GetFeature&typeNames=csdi:CENTERLINE&outputFormat=GEOJSON&srsName=EPSG:4326&filter=' + encodeURIComponent(f), 30000, 1);
-      const got = new Set((g.features || []).map(x => x.properties && x.properties.ROUTE_ID));
-      wfs = `；用道路編號向道路中線查位置：要 ${ids.length} 個，取回 ${got.size} 個（${(g.features || []).length} 筆）`;
-    } catch (e) { wfs = '；用道路編號查位置失敗：' + e.message; }
-    return `用時 ${ms} 毫秒；距離 ${j.distU}；時間 ${j.eta}；平均車速 ${j.jSpeed}；路段組 ${seg.length}、道路編號 ${rids.length} 個；前 3 組：${JSON.stringify(seg.slice(0, 3)).slice(0, 220)}；欄位：${Object.keys(j).join(',')}${wfs}`;
-  }],
-  ['道路車速（irnAvgSpeed-all.xml，每 2 分鐘更新）', async () => {
-    const t = await getText('https://resource.data.one.gov.hk/td/traffic-detectors/irnAvgSpeed-all.xml', 30000);
-    const d = new DOMParser().parseFromString(t, 'text/xml');
-    const val = (el, tag) => { const x = el.getElementsByTagName(tag)[0]; return x ? x.textContent.trim() : ''; };
-    const segs = [...d.getElementsByTagName('segment')].map(e => ({ id: val(e, 'segment_id'), v: parseFloat(val(e, 'speed')), ok: val(e, 'valid') }));
-    if (!segs.length) throw new Error('讀到檔案但找不到 segment：' + t.slice(0, 200));
-    const good = segs.filter(x => x.ok === 'Y' && x.v >= 0);
-    return `資料時間 ${val(d.documentElement, 'date')} ${val(d.documentElement, 'time')}；共 ${segs.length} 段、有效 ${good.length} 段；車速低於 30 公里/小時 ${good.filter(x => x.v < 30).length} 段、低於 15 公里/小時 ${good.filter(x => x.v < 15).length} 段；約 ${Math.round(t.length / 1024)} KB；前 3 段：${segs.slice(0, 3).map(x => x.id + '=' + x.v + '(' + x.ok + ')').join('，')}`;
-  }],
-  ['道路中線位置：圖層清單與樣本（空間數據共享平台 WFS）', async () => {
-    const { names, pick } = await wfsLayer();
-    if (!names.length) throw new Error('讀到回應但找不到圖層');
-    let sample = '';
-    try {
-      const g = await getJSON(WFS + '?service=WFS&version=2.0.0&request=GetFeature&typeNames=' + encodeURIComponent(pick) + '&count=2&outputFormat=GEOJSON&srsName=EPSG:4326', 30000, 1);
-      const f = g.features && g.features[0];
-      sample = f ? `；樣本圖層 ${pick}：形狀 ${f.geometry && f.geometry.type}，欄位 ${Object.keys(f.properties || {}).join(',')}，第一筆 ${JSON.stringify(f.properties).slice(0, 220)}` : '；查詢沒有回傳資料';
-    } catch (e) { sample = '；圖層 ' + pick + ' 查詢失敗：' + e.message; }
-    return `圖層 ${names.length} 個：${names.join('、').slice(0, 300)}${sample}`;
-  }],
-  ['道路中線：小範圍查詢（九龍城至土瓜灣一帶）', async () => {
-    const { pick } = await wfsLayer();
-    const tryBox = async box => {
-      const t0 = Date.now();
-      const t = await getText(WFS + '?service=WFS&version=2.0.0&request=GetFeature&typeNames=' + encodeURIComponent(pick) + '&outputFormat=GEOJSON&srsName=EPSG:4326&bbox=' + box + ',EPSG:4326', 40000);
-      let n = 0, info = '';
-      try { const g = JSON.parse(t); n = (g.features || []).length; info = n ? g.features[0].geometry.type + '，欄位 ' + Object.keys(g.features[0].properties || {}).join(',') : ''; } catch (e) { info = '不是 GeoJSON：' + t.slice(0, 120); }
-      return `${n} 筆、${Math.round(t.length / 1024)} KB、${Date.now() - t0} 毫秒、${info}`;
-    };
-    const a = await tryBox('22.318,114.168,22.326,114.178').catch(e => '失敗：' + e.message);
-    const b = await tryBox('114.168,22.318,114.178,22.326').catch(e => '失敗：' + e.message);
-    return `緯度在前：${a}；經度在前：${b}`;
-  }],
-  ['行車時間顯示屏（Journeytimev2.xml，網址為推測）', async () => {
-    const t = await getText('https://resource.data.one.gov.hk/td/jss/Journeytimev2.xml', 30000);
-    const d = new DOMParser().parseFromString(t, 'text/xml'), root = d.documentElement;
-    const kids = [...root.children];
-    return `根標籤 ${root.tagName}，${kids.length} 項；檔案約 ${Math.round(t.length / 1024)} KB；第一項：${kids[0] ? [...kids[0].children].slice(0, 8).map(c => c.tagName + '=' + c.textContent.slice(0, 20)).join('，') : '無'}`;
-  }],
-  ['道路網絡檔案清單（道路位置資料）', async () => {
-    const t = await getText('https://static.data.gov.hk/td/road-network-v2/dataspec/file_list.csv', 30000);
-    const rows = []; let row = [], cur = '', q = false;
-    for (let i = 0; i < t.length; i++) { const c = t[i];
-      if (q) { if (c === '"') { if (t[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
-      else if (c === '"') q = true; else if (c === ',') { row.push(cur); cur = ''; } else if (c === '\n') { row.push(cur); rows.push(row); row = []; cur = ''; } else if (c !== '\r') cur += c; }
-    if (cur || row.length) { row.push(cur); rows.push(row); }
-    return `共 ${rows.length - 1} 筆：` + rows.slice(1).map(r => [(r[0] || '').slice(0, 40), (r[3] || '').slice(0, 14), (r[4] || '').slice(0, 70)].join('｜')).join(' ／ ');
-  }],
-  ['ArcGIS 道路行車時間圖層（是否有道路形狀）', async () => {
-    const base = 'https://services3.arcgis.com/6j1KwZfY2fZrfNMR/ArcGIS/rest/services/JourneyTime/FeatureServer';
-    const meta = await getJSON(base + '?f=json', 30000, 1);
-    const q = await getJSON(base + '/0/query?where=1%3D1&outFields=*&resultRecordCount=2&outSR=4326&f=json', 30000, 1);
-    const f = q.features && q.features[0];
-    return `圖層：${(meta.layers || []).map(x => x.name).join('、')}；欄位：${(q.fields || []).map(x => x.name).slice(0, 12).join(',')}；形狀類型：${q.geometryType}；第一筆屬性：${f ? JSON.stringify(f.attributes).slice(0, 260) : '無'}`;
-  }],
-  ['定位權限與指南針', async () => {
-    let perm = '未知'; try { perm = (await navigator.permissions.query({ name: 'geolocation' })).state; } catch (e) { /* 忽略 */ }
-    try { if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) await DeviceOrientationEvent.requestPermission(); } catch (e) { /* iPhone 才需要 */ }
-    const c = await new Promise(res => {
-      const o = { abs: 0, rel: 0, lastAbs: null };
-      const ha = e => { o.abs++; o.lastAbs = e; }, hr = () => { o.rel++; };
-      window.addEventListener('deviceorientationabsolute', ha, true); window.addEventListener('deviceorientation', hr, true);
-      setTimeout(() => { window.removeEventListener('deviceorientationabsolute', ha, true); window.removeEventListener('deviceorientation', hr, true); res(o); }, 3000);
-    });
-    const sens = await new Promise(res => {
-      if (!('AbsoluteOrientationSensor' in window)) return res('不支援');
-      try {
-        const sn = new AbsoluteOrientationSensor({ frequency: 10, referenceFrame: 'screen' });
-        const to = setTimeout(() => { try { sn.stop(); } catch (e) { /* 忽略 */ } res('2.5 秒內沒有數據'); }, 2500);
-        sn.addEventListener('reading', () => { clearTimeout(to); const qn = sn.quaternion; try { sn.stop(); } catch (e) { /* 忽略 */ } res('有數據（' + qn.map(v => v.toFixed(2)).join(',') + '）'); });
-        sn.addEventListener('error', e => { clearTimeout(to); res('錯誤：' + (e.error && e.error.name)); });
-        sn.start();
-      } catch (e) { res('錯誤：' + e.name); }
-    });
-    const e = c.lastAbs;
-    const hd = e && e.alpha != null ? (Math.abs(e.beta) < 25 ? (360 - e.alpha) % 360 : compassHeading(e.alpha, e.beta, e.gamma)) : null;
-    return `定位權限：${perm}；3 秒內絕對方向 ${c.abs} 次、相對方向 ${c.rel} 次；感測器：${sens}；絕對方向最後一次：${e ? 'alpha=' + e.alpha.toFixed(0) + ' beta=' + e.beta.toFixed(0) + ' gamma=' + e.gamma.toFixed(0) + '，算出方向 ' + hd.toFixed(0) + '°' : '沒有'}（把手機頂部指向正北平放測一次，應接近 0°）`;
-  }],
-  ['分段車費配對（hkbus 每站車費）', async () => {
-    const nt = await loadDb(); await loadFares(); await loadSection();
-    const c = { kmb: [0, 0], ctb: [0, 0] }, miss = []; let same = 0, diff = 0, ex = '';
-    for (const r of nt.routes) {
-      const k = isKmb(r) ? 'kmb' : 'ctb'; c[k][1]++;
-      const f0 = secFare(r, 0);
-      if (f0 == null) { if (miss.length < 8) miss.push((isKmb(r) ? '九' : '城') + r.route); continue; }
-      c[k][0]++;
-      const td = fareMap ? (fareMap.get((isKmb(r) ? 'KMB' : 'CTB') + '|' + r.route + '|' + (r.bound[r.co[0]] === 'I' ? 2 : 1)) ?? fareMap.get((isKmb(r) ? 'KMB' : 'CTB') + '|' + r.route)) : null;
-      if (td != null) { if (Math.abs(td - f0) < 0.05) same++; else { diff++; if (diff <= 3) ex += ` ${isKmb(r) ? '九' : '城'}${r.route}（每站 ${f0}／運輸署 ${td}）`; } }
-    }
-    return `九巴／龍運 ${c.kmb[0]}／${c.kmb[1]} 條、城巴 ${c.ctb[0]}／${c.ctb[1]} 條配到每站車費；首站車費與運輸署全程車費一致 ${same} 條、不一致 ${diff} 條${ex ? '，例：' + ex : ''}；配不到例：${miss.join('、') || '無'}`;
-  }],
-  ['車費配對（九巴／龍運、城巴）', async () => {
-    const nt = await loadDb(); await loadFares();
-    const c = { kmb: [0, 0], ctb: [0, 0] }, miss = [];
-    for (const r of nt.routes) { const k = isKmb(r) ? 'kmb' : 'ctb'; c[k][1]++; if (fareOf(r) != null) c[k][0]++; else if (miss.length < 8) miss.push((isKmb(r) ? '九' : '城') + r.route); }
-    const nj = applyJourneyTimes(), fs = nt.routes.filter(r => r.jf).map(r => r.jf).sort((a, b) => a - b);
-    return `行車時間已校正 ${nj} 條路線（校正倍數中位數 ${fs.length ? fs[fs.length >> 1].toFixed(2) : '無'}）；車費 ${fareMap.size} 筆；九巴／龍運 ${c.kmb[0]}／${c.kmb[1]} 條有車費；城巴 ${c.ctb[0]}／${c.ctb[1]} 條有車費；配不到例：${miss.join('、') || '無'}`;
-  }],
-  ['Map API 步行路線服務', async () => {
-    const base = 'https://mapapi.hkmapservice.gov.hk/PedRoute/NAServer/route/';
-    const m = await getJSON(base + 'retrieveTravelModes?f=json', 20000, 1);
-    const list = m.supportedTravelModes || m.travelModes || [];
-    const mode = list.find(x => /walk|步行/i.test(x.name || '')) || list[0];
-    const modeVal = mode ? (mode.id ?? mode.itemId ?? mode.name) : 1;
-    const A = { lat: 22.3193, lng: 114.1694 }, B = { lat: 22.3236, lng: 114.1695 };
-    const stops = { features: [A, B].map((q, i) => ({ attributes: { Name: 'P' + i }, geometry: { spatialReference: { latestWkid: 4326 }, x: q.lng, y: q.lat } })) };
-    const t0 = Date.now();
-    const r = await getJSON(base + 'solve?stops=' + encodeURIComponent(JSON.stringify(stops)) + '&travelMode=' + encodeURIComponent(typeof modeVal === 'object' ? JSON.stringify(modeVal) : modeVal) + '&directionsLanguage=zh-HK&outSR=4326&f=json&returnZ=true&returnDirections=false&returnRoutes=true', 25000, 1);
-    const f = r.routes && r.routes.features && r.routes.features[0];
-    if (!f) throw new Error('有回應但找不到路線：' + JSON.stringify(r).slice(0, 200));
-    let len = 0; for (const path of (f.geometry.paths || [])) for (let i = 1; i < path.length; i++) len += hav(path[i-1][1], path[i-1][0], path[i][1], path[i][0]);
-    const names = list.map(x => x.name).join('、');
-    return `可用。直線約 ${Math.round(hav(A.lat, A.lng, B.lat, B.lng))} 米，步行路線約 ${Math.round(len)} 米，用時 ${Date.now() - t0} 毫秒。出行方式：${names || '（無）'}；欄位：${Object.keys(f.attributes || {}).slice(0, 6).join(',')}`;
-  }],
-  ['運輸署巴士路線資料（站序、行車時間、車費）', async () => {
-    const j = await getJSON('https://static.data.gov.hk/td/routes-fares-geojson/JSON_BUS.json', 90000, 1);
-    const f = j.features || [];
-    if (!f.length) throw new Error('讀到檔案但沒有路線資料');
-    const g = new Map(), co = {};
-    for (const x of f) { const q = x.properties; co[q.companyCode] = (co[q.companyCode] || 0) + 1; const k = q.routeId + '-' + q.routeSeq; const e = g.get(k) || { q, n: 0 }; e.n++; g.set(k, e); }
-    const ex = [...g.values()].filter(e => e.q.companyCode === 'KMB').slice(0, 3).map(e => `${e.q.routeNameC}(方向${e.q.routeSeq}) 行車時間=${e.q.journeyTime} 全程車費=${e.q.fullFare} 站數=${e.n}`).join('；');
-    return `讀到 ${f.length} 個站點、${g.size} 條路線方向；按公司：${JSON.stringify(co)}；例：${ex}`;
-  }],
-  ['地政總署地圖（底圖與地名標籤）', async () => {
-    const z = 13, n = 2 ** z, lat = 22.3, lng = 114.17;
-    const x = Math.floor((lng + 180) / 360 * n);
-    const y = Math.floor((1 - Math.log(Math.tan(lat * Math.PI / 180) + 1 / Math.cos(lat * Math.PI / 180)) / Math.PI) / 2 * n);
-    const load = url => new Promise((res, rej) => {
-      const im = new Image(); const t = setTimeout(() => rej(new Error('等了太久沒有回應')), 15000);
-      im.onload = () => { clearTimeout(t); res(im.naturalWidth + '×' + im.naturalHeight); };
-      im.onerror = () => { clearTimeout(t); rej(new Error('圖磚載入失敗（網址不對或被擋住）')); };
-      im.src = url.replace('{z}', z).replace('{x}', x).replace('{y}', y);
-    });
-    const a = await load(TILE_BASE).catch(e => { throw new Error('底圖：' + e.message); });
-    const b = await load(TILE_LABEL).catch(e => { throw new Error('底圖正常，但地名標籤：' + e.message); });
-    return `底圖與地名標籤都讀到（圖磚大小 ${a}、${b}）`;
-  }],
-  ['巴士路線資料（官方介面：九巴／龍運、城巴）', async () => {
-    const nt = await loadDb();
-    const k = nt.routes.filter(r => r.co.includes('kmb')).length, c = nt.routes.filter(r => r.co.includes('ctb')).length;
-    if (!c) throw new Error('九巴／龍運 ' + k + ' 條路線方向已讀到，但城巴資料讀不到：' + (dbInfo.ctbErr || '原因不明'));
-    return `九巴／龍運 ${k} 條路線方向、城巴 ${c} 條路線方向、共 ${nt.stops.size} 個巴士站（${dbInfo.how}）` + (dbInfo.ctbErr ? `；注意：${dbInfo.ctbErr}` : '');
-  }],
-  ['九巴／龍運：實時到站', async () => {
-    const nt = await loadDb();
-    const rs = nt.routes.filter(r => r.co.includes('kmb') && String(r.st) === '1');
-    for (let t = 0; t < 6; t++) {
-      const r = rs[Math.floor((t + 1) * rs.length / 7)];
-      const j = await getJSON(`${KMB}/route-eta/${encodeURIComponent(r.route)}/${encodeURIComponent(r.st)}`, 20000, 2);
-      if (j.data.length) return `讀取成功，一次取得 ${j.data.length} 筆到站預報（路線 ${r.route}；資料時間 ${j.data[0].data_timestamp}）`;
-    }
-    return '讀取成功，但試過的路線現在都沒有班次預報（可能是收車時間）';
-  }],
-  ['新大嶼山巴士：實時到站', async () => {
-    const nt = await loadDb();
-    const rs = nt.routes.filter(isNlb);
-    if (!rs.length) throw new Error('未載入大嶼山巴士路線資料');
-    for (let t = 0; t < Math.min(5, rs.length); t++) {
-      const r = rs[Math.floor((t + 1) * rs.length / 6)];
-      const sid = String(r.stopsByCo.nlb[0]).replace(/^nlb:/, '');
-      const j = await getJSON(`${NLB}/stop.php?action=estimatedArrivals&routeId=${encodeURIComponent(r.nlbId)}&stopId=${encodeURIComponent(sid)}&language=zh`, 15000, 1, true);
-      if (j.estimatedArrivals && j.estimatedArrivals.length) return `讀取成功，取得 ${j.estimatedArrivals.length} 筆預報（路線 ${r.route}；最近 ${j.estimatedArrivals[0].estimatedArrivalTime}）`;
-    }
-    return `路線已載入（${rs.length} 條），試過的路線現在沒有班次預報`;
-  }],
-  ['港鐵巴士：實時到站', async () => {
-    const nt = await loadDb();
-    const rs = nt.routes.filter(isMtr);
-    if (!rs.length) throw new Error('未載入港鐵巴士路線資料');
-    for (const r of rs.slice(0, 4)) {
-      const resp = await withTimeout(fetch(MTR_ETA, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ language: 'zh', routeName: r.route }), cache: 'no-store' }), 15000);
-      if (!resp.ok) throw new Error('HTTP ' + resp.status);
-      const j = await resp.json();
-      const n = (j.busStop || []).reduce((a, s) => a + (s.bus ? s.bus.length : 0), 0);
-      if (n > 0) return `讀取成功，取得 ${n} 筆預報（路線 ${r.route}，共 ${rs.length} 條港鐵巴士方向）`;
-    }
-    return `路線已載入（${rs.length} 條），試過的路線現在沒有班次預報`;
-  }],
-  ['城巴：實時到站', async () => {
-    const nt = await loadDb();
-    const rs = nt.routes.filter(r => r.co.includes('ctb'));
-    for (let t = 0; t < 6; t++) {
-      const r = rs[Math.floor((t + 1) * rs.length / 7)];
-      const sid = r.stopsByCo.ctb[Math.floor(r.stopsByCo.ctb.length / 2)];
-      const j = await getJSON(`${CTB}/eta/CTB/${encodeURIComponent(sid)}/${encodeURIComponent(r.route)}`, 15000, 2);
-      const e = j.data.find(x => x.eta);
-      if (e) return `讀取成功，取得 ${j.data.length} 筆到站預報（路線 ${r.route}；最近一班 ${e.eta}）`;
-    }
-    return '讀取成功，但試過的路線現在都沒有班次預報（可能是收車時間）';
-  }]
-];
-async function runDiag() {
-  const ul = $('#diagList'); ul.innerHTML = ''; diagLines.length = 0;
-  $('#diagText').hidden = true;
-  $('#runDiag').disabled = true;
-  diagLines.push('追巴士 資料測試 ' + new Date().toLocaleString('zh-HK') + '；網址 ' + location.origin);
-  for (const [name, fn] of tests) {
-    const li = document.createElement('li');
-    li.innerHTML = `<span class="run">測試中…</span> ${esc(name)}`;
-    ul.appendChild(li);
-    const t0 = performance.now();
-    let line;
-    try {
-      const msg = await fn();
-      li.innerHTML = `<span class="ok">通過</span> ${esc(name)}<br><span class="hint">${esc(msg)}（${Math.round(performance.now() - t0)} 毫秒）</span>`;
-      line = `[通過] ${name} — ${msg}`;
-    } catch (e) {
-      const m = e.name === 'AbortError' ? '等了太久沒有回應' : (e.message === 'Failed to fetch' ? '被瀏覽器擋住或連不上（Failed to fetch）' : e.message);
-      li.innerHTML = `<span class="ng">失敗</span> ${esc(name)}<br><span class="hint">${esc(m)}</span>`;
-      line = `[失敗] ${name} — ${m}`;
-    }
-    diagLines.push(line);
-  }
-  $('#runDiag').disabled = false;
-}
-async function copyDiag() {
-  const text = diagLines.join('\n') || '還沒有測試結果，請先按「開始測試」。';
-  const ta = $('#diagText'); ta.value = text; ta.hidden = false;
-  try { await navigator.clipboard.writeText(text); $('#copyDiag').textContent = '已複製'; setTimeout(() => $('#copyDiag').textContent = '複製結果', 2000); }
-  catch (e) { ta.focus(); ta.select(); }
+/* ---------- Beta 開發者診斷面板（v19.9 重新設計：即時引擎統計＋今次行程一鍵報告＋6 項核心 API 探針） ---------- */
+async function renderBetaDash() {
+  const el = $('#betaDash'); if (!el) return;
+  let dbInfo = '未載入', rlInfo = '未快取', secInfo = secMap ? secMap.size + ' 項' : '未載入';
+  try {
+    const db = await idbGet('db2');
+    if (db && db.routes) dbInfo = `${db.routes.length} 線 / ${Object.keys(db.stops || {}).length} 站`;
+    const rl = await idbGet('rl_idx3');
+    if (rl && rl.m) rlInfo = `${rl.m.length} 索引`;
+  } catch (e) { /* 忽略 */ }
+  const r = betaStats.road, w = betaStats.walk;
+  el.innerHTML = [
+    ['路線貼路來源', `官 ${r.official} · 駕 ${r.tdas} · 網 ${r.roadnet} · 直 ${r.straight}`],
+    ['步行貼路來源', `行人 ${w.ped} · 街道 ${w.centerline} · 直 ${w.straight}`],
+    ['GPS 精度 / 視窗', `${lastGpsAcc != null ? '±' + lastGpsAcc + 'm' : '無'} · ${innerWidth}×${innerHeight}`],
+    ['本地快取', `${dbInfo}`],
+    ['官方線 / 班次', `${rlInfo} · ${secInfo}`],
+    ['已暫存步行線', `${pedCache.size} 條（實查 ${pedOk}）`]
+  ].map(([k, v]) => `<div class="beta-kpi"><b>${esc(k)}</b><span>${esc(v)}</span></div>`).join('');
 }
 
-/* ---------- 事件 ---------- */
-function cmpStop() {
-  window.removeEventListener('deviceorientationabsolute', onOrient, true); window.removeEventListener('deviceorientation', onOrient, true);
-  if (absSensor) { try { absSensor.stop(); } catch (e) { /* 忽略 */ } absSensor = null; }
-  clearTimeout(cmpTimer); cmpOn = false; $('#cmpBox').hidden = true; $('#cmpTest').textContent = '指南針測試';
+function buildTripReport() {
+  const out = [];
+  const ver = ($('.ver') && $('.ver').textContent) || 'v19.9';
+  out.push(`=== 追巴士 ${ver} 行程診斷 ===`);
+  out.push(`時間：${new Date().toLocaleString('zh-HK')}｜畫面：${innerWidth}×${innerHeight} (@${(devicePixelRatio || 1).toFixed(1)}x)`);
+  const oSrc = pts.o ? (pts.o.gps ? 'GPS' : (pts.o.label === '屋企' ? '屋企' : '手選')) : '未設';
+  out.push(`起點(${oSrc}${lastGpsAcc != null && pts.o && pts.o.gps ? ', ±' + lastGpsAcc + 'm' : ''})：${pts.o ? `${pts.o.label} (${pts.o.lat.toFixed(5)},${pts.o.lng.toFixed(5)})` : '無'}`);
+  out.push(`終點：${pts.d ? `${pts.d.label} (${pts.d.lat.toFixed(5)},${pts.d.lng.toFixed(5)})` : '無'}`);
+  if (tmLog.length) out.push('耗時：' + tmLog.join(' ｜ '));
+  // 實時 vs 時間表／推算比例
+  if (current && current.length) {
+    let liveL = 0, schedL = 0, synthL = 0;
+    current.forEach(x => x.ev.legs.forEach(l => {
+      if (l.synth) synthL++; else if (l.pick && l.pick.src === 'sched') schedL++; else liveL++;
+    }));
+    out.push(`結果統計：直達 ${nDirect}、轉乘 ${current.length - nDirect}｜班次來源：實時 ${liveL} / 時間表 ${schedL} / 推算 ${synthL}`);
+  }
+  // 已選方案明細（含轉乘時間審計＋尾程候選落車站比較）
+  const sel = selectedIdx >= 0 && current ? current[selectedIdx] : null;
+  if (sel && searchState && searchState.net) {
+    const nt = searchState.net, ev = sel.ev;
+    out.push(`--- 已選方案 #${selectedIdx + 1}：共 ${Math.round(ev.totalSec / 60)} 分（首程行 ${ev.walkO} 分）---`);
+    ev.legs.forEach((l, k) => {
+      const bs = nt.stops.get(l.r.stops[l.i]), as = nt.stops.get(l.r.stops[l.j]);
+      const rd = lastRoadDiag[k];
+      const rdTxt = rd ? `${rd.src}${rd.avg != null ? ` avg=${rd.avg}m rev=${rd.rev ? 1 : 0} miss=${rd.missed}` : ` ${rd.ok}/${rd.total}`}` : '未載入';
+      const srcTxt = l.synth ? '推算' : (l.pick && l.pick.src === 'sched' ? '時間表' : '實時');
+      out.push(`第${k + 1}程 ${l.r.co[0].toUpperCase()} ${l.r.route}(${l.r.bound[l.r.co[0]] || '?'})：${bs ? bs.name : '?'} → ${as ? as.name : '?'} (${l.nStops}站)｜等${Math.round(l.wait / 60000)}分(${srcTxt})${l.tight ? '[緊逼]' : ''}｜畫線:${rdTxt}`);
+      if (k > 0) {
+        const prevL = ev.legs[k - 1];
+        const arrS = new Date(prevL.arrive).toTimeString().slice(0, 5);
+        const brdS = new Date(l.board).toTimeString().slice(0, 5);
+        out.push(`  轉乘審計：前程抵 ${arrS} + 行 ${prevL.walkAfter || 0} 分 → 接駁 ${brdS}（實等 ${Math.round(l.wait / 60000)} 分）`);
+      }
+    });
+    // 尾程落車站候選比較（最多列終點 700m 內頭 3 個站）
+    if (searchState.dNear) {
+      const lastL = sel.plan.legs[sel.plan.legs.length - 1], r = lastL.r, cands = [];
+      for (let j = lastL.i + 1; j < r.stops.length; j++) {
+        const dd = searchState.dNear.get(r.stops[j]); if (dd === undefined) continue;
+        const st = nt.stops.get(r.stops[j]);
+        const pk = st && pts.d ? pedCache.get(pedKey(st, pts.d)) : undefined;
+        const wMin = st && pts.d ? realMin(st, pts.d, dd, true) : walkTr(dd);
+        const rideDelta = Math.round(((r.cum[j] || 0) - (r.cum[lastL.j] || 0)) / 60);
+        cands.push({ j, name: st ? st.name : r.stops[j], dd: Math.round(dd), realM: pk ? Math.round(pk) : null, wMin, rideDelta });
+      }
+      if (cands.length > 1) {
+        cands.sort((a, b) => (a.rideDelta + a.wMin * ALIGHT_WALK_W) - (b.rideDelta + b.wMin * ALIGHT_WALK_W));
+        out.push('  尾程候選落車站：' + cands.slice(0, 3).map(c => `${c.j === lastL.j ? '★' : ''}${c.name}(行${c.wMin}分/${c.realM != null ? c.realM + 'm實' : c.dd + 'm直'}, 車${c.rideDelta >= 0 ? '+' : ''}${c.rideDelta}分)`).join(' ｜ '));
+      }
+    }
+    if (lastWalkDiag.length) out.push('步行貼路：' + lastWalkDiag.map(w => `段${w.idx}:${w.src}(${w.m}m)`).join(' ｜ '));
+  }
+  if (dedupeLog.length) out.push('去重紀錄：' + dedupeLog.slice(0, 10).join('；'));
+  if (directReport.length) {
+    const dropped = directReport.filter(s => /【查不到|【趕不上/.test(s)).slice(0, 10);
+    if (dropped.length) out.push('直達剔除：' + dropped.join('；'));
+  }
+  const r = betaStats.road, w = betaStats.walk;
+  out.push(`工作階段累計：路線(官${r.official}/駕${r.tdas}/網${r.roadnet}/直${r.straight})｜步行(行人${w.ped}/街道${w.centerline}/直${w.straight})｜TDAS(成${tdasOk}/敗${tdasDead})`);
+  return out.join('\n');
 }
-function cmpStart() {
-  hInit = false; hShown = null; hCum = 0; gotAbs = false; gpsMoving = false; cmpOn = true;
-  $('#cmpBox').hidden = false; $('#cmpTest').textContent = '停止指南針測試'; $('#cmpTxt').textContent = '等待方向數據…';
-  try { if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) DeviceOrientationEvent.requestPermission().catch(() => {}); } catch (e) { /* iPhone 才需要 */ }
-  window.addEventListener('deviceorientationabsolute', onOrient, true); window.addEventListener('deviceorientation', onOrient, true);
-  setTimeout(() => { if (cmpOn && !gotAbs) startAbsSensor(); }, 1500);
-  cmpTimer = setTimeout(cmpStop, 90000);
+
+const coreProbes = [
+  ['九巴／龍運 ETA', async () => { const j = await getJSON(KMB + '/route-eta/1/1', 10000, 0); return `${(j.data || []).length} 筆`; }],
+  ['城巴 ETA', async () => { const j = await getJSON(CTB + '/eta/CTB/001182/101', 10000, 0); return `${(j.data || []).length} 筆`; }],
+  ['新大嶼山巴士 ETA', async () => { const j = await getJSON(NLB + '/route.php?action=list', 10000, 0); return `${(j.routes || []).length} 條線`; }],
+  ['港鐵巴士 ETA', async () => {
+    const res = await fetch(MTR_BUS_ETA, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ language: 'zh', routeName: 'K51' }) });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const j = await res.json(); return `${(j.busStop || []).length} 站`;
+  }],
+  ['地政總署行人路線 PedRoute', async () => { const j = await getJSON(PED + 'retrieveTravelModes?f=json', 10000, 0); return `${(j.supportedTravelModes || []).length} 模式`; }],
+  ['運輸署官方路線 CSDI', async () => { const j = await getJSON(BUS_WFS + BUS_Q + '&count=1', 12000, 0); return `${(j.features || []).length} 筆`; }]
+];
+
+async function runDiag() {
+  const ul = $('#diagList'); ul.innerHTML = '';
+  $('#runDiag').disabled = true;
+  const items = coreProbes.map(([name]) => {
+    const li = document.createElement('li');
+    li.innerHTML = `<span class="run">檢查中</span> ${esc(name)}`;
+    ul.appendChild(li);
+    return li;
+  });
+  await Promise.all(coreProbes.map(async ([name, fn], idx) => {
+    const t0 = performance.now();
+    try {
+      const msg = await fn();
+      items[idx].innerHTML = `<span class="ok">正常</span> ${esc(name)} <span class="hint">${esc(msg)} · ${Math.round(performance.now() - t0)}ms</span>`;
+    } catch (e) {
+      items[idx].innerHTML = `<span class="ng">失敗</span> ${esc(name)} <span class="hint">${esc(e.message || '逾時')}</span>`;
+    }
+  }));
+  $('#runDiag').disabled = false;
+  renderBetaDash();
 }
-$('#cmpTest').onclick = () => { if (cmpOn) cmpStop(); else cmpStart(); };
-$('#btnSet').onclick = () => { $('#settings').hidden = false; $('#settingsMask').hidden = false; $('#dbgBox').hidden = !DEBUG; $('#secStat').textContent = secStatus; };
+
+async function copyDiag(btnEl) {
+  const text = buildTripReport();
+  const ta = $('#diagText'); if (ta) { ta.value = text; ta.hidden = false; }
+  const btn = btnEl && btnEl.tagName ? btnEl : $('#copyDiag');
+  const orig = btn ? btn.textContent : '';
+  try {
+    await navigator.clipboard.writeText(text);
+    if (btn) { btn.textContent = '已複製報告 ✓'; setTimeout(() => { btn.textContent = orig; }, 2000); }
+    toast('已複製今次行程診斷報告');
+  } catch (e) {
+    if (ta) { ta.focus(); ta.select(); }
+    toast('請手動複製下方報告文字');
+  }
+}
+
+$('#clrCacheBtn').onclick = async () => {
+  try {
+    const db = await idb();
+    await new Promise((res, rej) => {
+      const tx = db.transaction('kv', 'readwrite'), st = tx.objectStore('kv');
+      const req = st.getAllKeys();
+      req.onsuccess = () => {
+        for (const k of (req.result || [])) if (/^(rl_idx|fare_sec|fares|ped1|rg\d?:)/.test(String(k))) st.delete(k);
+      };
+      tx.oncomplete = res; tx.onerror = rej;
+    });
+    pedCache.clear(); pedPath.clear(); routeGeoMem.clear(); roadCache.clear(); rlPromise = null; secPromise = null; secMap = null;
+    toast('已清除路線與步行快取（已保留屋企及最近地點）');
+    renderBetaDash();
+  } catch (e) { toast('清除快取失敗：' + e.message); }
+};
+$('#btnSet').onclick = () => { $('#settings').hidden = false; $('#settingsMask').hidden = false; $('#dbgBox').hidden = !DEBUG; $('#secStat').textContent = secStatus; if (DEBUG) renderBetaDash(); };
 $('#chkRoutes').onclick = checkRoutes;
-$('#settingsMask').onclick = () => { cmpStop(); $('#settings').hidden = true; $('#routePanel').hidden = true; $('#homeModal').hidden = true; $('#settingsMask').hidden = true; };
+$('#settingsMask').onclick = () => { $('#settings').hidden = true; $('#routePanel').hidden = true; $('#homeModal').hidden = true; $('#settingsMask').hidden = true; };
 $('#dockLoc').onclick = () => $('#locate').click();
 
 /* ---- 「屋企」預設目的地：存在手機 localStorage，設定後一鍵從目前位置直搜回家 ---- */
@@ -4195,7 +4052,7 @@ $('#qD').addEventListener('focus', () => setTyping(true));
 $('#qO').addEventListener('blur', () => setTyping(false));
 $('#qD').addEventListener('blur', () => setTyping(false));
 map.on('click', () => { if (!pickMode) { $('#qO').blur(); $('#qD').blur(); $('#suO').hidden = true; $('#suD').hidden = true; setTyping(false); if (document.body.dataset.view === 'home') collapseHome(); } });
-$('#setClose').onclick = () => { cmpStop(); $('#settings').hidden = true; $('#settingsMask').hidden = true; };
+$('#setClose').onclick = () => { $('#settings').hidden = true; $('#settingsMask').hidden = true; };
 $('#locate').onclick = async () => {
   if (navMarker) { map.setView(navMarker.getLatLng(), Math.max(map.getZoom(), 16)); return; }
   try { const p = await getPos(); map.setView([p.coords.latitude, p.coords.longitude], 16); }
@@ -4361,7 +4218,7 @@ $('#results').addEventListener('click', e => {
 });
 $('#results').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { const el = e.target.closest('.res'); if (el) { e.preventDefault(); selectResult(+el.dataset.idx); } } });
 $('#runDiag').onclick = runDiag;
-$('#copyDiag').onclick = copyDiag;
+$('#copyDiag').onclick = () => copyDiag($('#copyDiag'));
 
 /* ---------- 啟動：起點預設為目前位置，並在背景準備巴士資料 ---------- */
 syncX('o');
