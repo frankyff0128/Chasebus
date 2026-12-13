@@ -547,7 +547,7 @@ body.home-exp #locate{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 196px)
 </div>
 <div id="envWarn" class="banner" hidden style="position:fixed;z-index:1300;left:12px;right:12px;top:70px"></div>
 <button type="button" class="fab" id="btnSet" aria-label="設定"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
-<div class="brand">追巴士<span class="ver">v19.7</span></div>
+<div class="brand">追巴士<span class="ver">v19.8</span></div>
 <button type="button" class="fab" id="locate" aria-label="回到目前位置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="7" stroke-opacity=".35"/></svg></button>
 
 <div id="homeBox" class="open">
@@ -665,7 +665,7 @@ const HUB_RE = /(海底隧道|紅隧|東隧|西隧|城門隧道|城隧|大老山
 const isHubStop = s => !!(s && s.name && HUB_RE.test(s.name));
 /* ---------- 真實步行距離：地政總署 Map API 行人路線。查到就用，查不到就退回直線估算 ---------- */
 const PED = 'https://mapapi.hkmapservice.gov.hk/PedRoute/NAServer/route/';
-const pedCache = new Map(), pedPath = new Map(); let pedMode = null, pedFails = 0, pedOk = 0;
+const pedCache = new Map(), pedPath = new Map(); let pedMode = null, pedFails = 0, pedOk = 0, pedCoolUntil = 0;
 const DEBUG = /beta|debug/i.test(location.pathname) || /[?&]debug=1/.test(location.search);   // 只有創作者的測試網址才顯示資料測試與除錯檢查
 /* 參數：全部集中在這裏，方便測試時調整 */
 const SPEED = { rO: 400, rD: 700, trMin: 5, maxRides: 3, directN: 40, directKeys: 160, firstKeys: 100, chosenKeys: 300, extraPlans: 80, extraKeys: 500, suppKeys: 500, suppSpots: 999, originStops: 25, etaMs: 8000, phaseMs: 6000, walkMs: 3000, refineN: 16, beam: 150, merge: 1, spec: 0, budgetMs: 6000, hubs: 1, nocache: 0, sched: 1, op: 1, nightSlack: 30, opHorizon: 75, shiftN: 12, shiftKeys: 120, waitSaveMin: 5, waitSaveSlack: 5, ctbSampleMax: 4, tr2Share: 0.3 };
@@ -677,23 +677,44 @@ function realMin(a, b, fbM, transfer) {
   if (m === undefined) return transfer ? walkTr(fbM) : walkMin(fbM);
   return (transfer && m < REAL_SAME_STOP_M) ? 0 : Math.max(1, Math.ceil(m / WALK_M_PER_MIN));
 }
-async function pedRoute(a, b) {
+async function pedRoute(a, b, force) {
   const key = pedKey(a, b);
-  if (pedCache.has(key) || (pedFails >= 6 && !pedOk)) return;
-  try {
-    if (pedMode === null) {
-      const m = await getJSON(PED + 'retrieveTravelModes?f=json', 15000, 1);
-      const x = (m.supportedTravelModes || [])[0]; // 第一項是「最短路徑」
-      pedMode = x ? (x.id ?? x.itemId ?? x.name) : 1;
-      if (typeof pedMode === 'object') pedMode = JSON.stringify(pedMode);
-    }
-    const stops = { features: [a, b].map((q, i) => ({ attributes: { Name: 'P' + i }, geometry: { spatialReference: { latestWkid: 4326 }, x: q.lng, y: q.lat } })) };
-    const r = await getJSON(PED + 'solve?stops=' + encodeURIComponent(JSON.stringify(stops)) + '&travelMode=' + encodeURIComponent(pedMode) + '&directionsLanguage=zh-HK&outSR=4326&f=json&returnZ=true&returnDirections=false&returnRoutes=true', 15000, 1);
-    const f = r.routes && r.routes.features && r.routes.features[0];
+  if (pedCache.has(key)) return true;
+  if (!force && pedFails >= 6 && !pedOk) {
+    if (Date.now() < pedCoolUntil) return false;
+    pedFails = 0; // 冷卻完畢後重新嘗試，不永久鎖死
+  }
+  const parsePed = r => {
+    const f = r && r.routes && r.routes.features && r.routes.features[0];
     let len = 0; const line = [];
     if (f) for (const path of (f.geometry.paths || [])) for (let i = 0; i < path.length; i++) { line.push([path[i][1], path[i][0]]); if (i) len += hav(path[i - 1][1], path[i - 1][0], path[i][1], path[i][0]); }
-    if (len > 0) { pedCache.set(key, len); pedPath.set(key, line); pedOk++; } else pedFails++;
-  } catch (e) { pedFails++; }
+    return { len, line };
+  };
+  try {
+    if (pedMode === null) {
+      try {
+        const m = await getJSON(PED + 'retrieveTravelModes?f=json', 12000, 1);
+        const x = (m.supportedTravelModes || [])[0]; // 第一項是「最短路徑」
+        pedMode = x ? (x.id ?? x.itemId ?? x.name) : 1;
+        if (typeof pedMode === 'object') pedMode = JSON.stringify(pedMode);
+      } catch (e) { pedMode = ''; }
+    }
+    const stops = { features: [a, b].map((q, i) => ({ attributes: { Name: 'P' + i }, geometry: { spatialReference: { latestWkid: 4326 }, x: q.lng, y: q.lat } })) };
+    const sParam = encodeURIComponent(JSON.stringify(stops));
+    const tParam = pedMode ? '&travelMode=' + encodeURIComponent(pedMode) : '';
+    let r = await getJSON(PED + 'solve?stops=' + sParam + tParam + '&directionsLanguage=zh-HK&outSR=4326&f=json&returnZ=true&returnDirections=false&returnRoutes=true', force ? 8000 : 12000, 1);
+    let { len, line } = parsePed(r);
+    // 若首次 3D 行人模式失敗（例如 GPS 落於大廈平台內），自動改用預設平面行人模式重試一次
+    if (!(len > 0)) {
+      r = await getJSON(PED + 'solve?stops=' + sParam + '&outSR=4326&f=json&returnZ=false&returnDirections=false&returnRoutes=true', force ? 6000 : 8000, 1);
+      ({ len, line } = parsePed(r));
+    }
+    if (len > 0) { pedCache.set(key, len); pedPath.set(key, line); pedOk++; pedFails = 0; return true; }
+    pedFails++; if (pedFails >= 6 && !pedOk) pedCoolUntil = Date.now() + 20000;
+  } catch (e) {
+    pedFails++; if (pedFails >= 6 && !pedOk) pedCoolUntil = Date.now() + 20000;
+  }
+  return false;
 }
 async function loadPed() {
   const c = await idbGet('ped1');
@@ -715,7 +736,7 @@ async function prefetchWalk(pairs, label, force) {
   let done = 0, timedOut = false;
   setStatus(label + '（0／' + todo.length + '）');
   await Promise.race([
-    pool(todo, 6, async ([a, b]) => { if (timedOut) return; await pedRoute(a, b); }, () => { done++; if (done % 10 === 0) setStatus(label + '（' + done + '／' + todo.length + '）'); }, () => timedOut),
+    pool(todo, 6, async ([a, b]) => { if (timedOut) return; await pedRoute(a, b, !!force); }, () => { done++; if (done % 10 === 0) setStatus(label + '（' + done + '／' + todo.length + '）'); }, () => timedOut),
     new Promise(r => setTimeout(() => { timedOut = true; r(); }, SPEED.walkMs))
   ]);
   return done;
@@ -3474,11 +3495,12 @@ async function selectResult(idx) {
       if (changed) { item.plan = finP; item.ev = finE; ev = finE; renderResults(false); }
     }
   }
-  const allPts = [[pts.o.lat, pts.o.lng], [pts.d.lat, pts.d.lng]];
+  const allPts = [[pts.o.lat, pts.o.lng], [pts.d.lat, pts.d.lng]], pendingWalks = [];
   const walk = (a, b, col) => {
     const path = pedPath.get(pedKey(a, b));
-    L.polyline(path || [[a.lat, a.lng], [b.lat, b.lng]], { color: '#181b22', weight: path ? 3.5 : 2.5, opacity: path ? .82 : .38, dashArray: path ? '1 7' : '4 6', lineCap: 'round' }).addTo(routeLayer);   // 查到真實路線用深色點線，查不到的估算直線畫成淡色虛線
+    const pl = L.polyline(path || [[a.lat, a.lng], [b.lat, b.lng]], { color: '#181b22', weight: path ? 3.5 : 2.5, opacity: path ? .82 : .38, dashArray: path ? '1 7' : '4 6', lineCap: 'round' }).addTo(routeLayer);   // 查到真實路線用深色點線，查不到的估算直線畫成淡色虛線
     if (path) allPts.push(...path);
+    else if (a && b && hav(a.lat, a.lng, b.lat, b.lng) >= 25) pendingWalks.push({ a, b, pl });
   };
   prev = pts.o;
   const legLines = [];
@@ -3503,7 +3525,52 @@ async function selectResult(idx) {
   walk(prev, pts.d, '#0d1620');
   lastBounds = L.latLngBounds(allPts);
   drawRoad(idx, ev.legs, nt, legLines);
+  if (pendingWalks.length) upgradeWalkLines(idx, pendingWalks, item, nt);
   map.fitBounds(lastBounds, { paddingTopLeft: [30, 70], paddingBottomRight: [30, Math.round(innerHeight * 0.5) + 20] });
+}
+
+/* 兩層步行貼路背景補畫：
+   第 1 層：背景重試地政總署 PedRoute（最長 8 秒），查到即刻原地換成真實行人路線；
+   第 2 層：若 PedRoute 仍失敗，改用本地地政總署道路中線（csdi:CENTERLINE）雙向街道步行備援，避免穿大廈畫直線 */
+async function upgradeWalkLines(idx, pendingWalks, item, nt) {
+  let updatedPed = false;
+  for (const pw of pendingWalks) {
+    if (selectedIdx !== idx) return;
+    const { a, b, pl } = pw, k = pedKey(a, b);
+    // 第 1 層：背景再查一次 PedRoute（force=true，含無 travelMode 重試）
+    if (!pedPath.has(k)) {
+      await Promise.race([pedRoute(a, b, true), new Promise(r => setTimeout(r, 8000))]);
+      if (selectedIdx !== idx) return;
+    }
+    const p1 = pedPath.get(k);
+    if (p1 && p1.length >= 2) {
+      pl.setLatLngs(p1);
+      pl.setStyle({ weight: 3.5, opacity: .82, dashArray: '1 7' });
+      updatedPed = true;
+      continue;
+    }
+    // 第 2 層：地政總署道路中線雙向街道步行備援
+    try {
+      await ensureRoadTiles([[a, b]]);
+      if (selectedIdx !== idx) return;
+      const d = hav(a.lat, a.lng, b.lat, b.lng);
+      const rn = RoadNet.route(a, b, false, Math.max(450, d * 2.4 + 180));
+      if (rn && rn.coords && rn.coords.length >= 2) {
+        const streetPath = [[a.lat, a.lng], ...rn.coords, [b.lat, b.lng]];
+        pl.setLatLngs(streetPath);
+        pl.setStyle({ weight: 3.0, opacity: .68, dashArray: '2 6' });
+      }
+    } catch (e) { /* 第 3 層兜底：維持淡色直線虛線 */ }
+  }
+  if (updatedPed && selectedIdx === idx && searchState && searchState.store && item) {
+    const rCtx = { now: searchState.now, store: searchState.store, stops: nt.stops, o: pts.o, d: pts.d };
+    const L0 = item.plan.legs[0];
+    const isKmbD = item.plan.legs.length === 1 && isWholeEta(L0.r) && searchState.store.has(boardKey(L0));
+    const nev = isKmbD ? evalDirectKmb(L0.r, searchState.oNear, searchState.dNear, rCtx) : evalPlan(item.plan, rCtx);
+    if (!nev.drop && Math.round(nev.totalSec / 60) !== Math.round(item.ev.totalSec / 60)) {
+      item.ev = nev; renderResults(false);
+    }
+  }
 }
 
 /* ---------- 點巴士號碼牌：查看該路線在上車站的實時到站 ---------- */
