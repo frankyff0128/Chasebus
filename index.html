@@ -553,7 +553,7 @@ body.home-exp #locate{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 196px)
 </div>
 <div id="envWarn" class="banner" hidden style="position:fixed;z-index:1300;left:12px;right:12px;top:70px"></div>
 <button type="button" class="fab" id="btnSet" aria-label="設定"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
-<div class="brand">追巴士<span class="ver">v19.11</span></div>
+<div class="brand">追巴士<span class="ver">v19.12</span></div>
 <button type="button" class="fab" id="locate" aria-label="回到目前位置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="7" stroke-opacity=".35"/></svg></button>
 
 <div id="homeBox" class="open">
@@ -676,7 +676,7 @@ const isHubStop = s => !!(s && s.name && HUB_RE.test(s.name));
 const PED = 'https://mapapi.hkmapservice.gov.hk/PedRoute/NAServer/route/';
 const pedCache = new Map(), pedPath = new Map(); let pedMode = null, pedFails = 0, pedOk = 0, pedCoolUntil = 0;
 const DEBUG = /beta|debug/i.test(location.pathname) || /[?&]debug=1/.test(location.search);   // 只有創作者的測試網址才顯示 Beta 診斷與除錯檢查
-const betaStats = { road: { official: 0, tdas: 0, roadnet: 0, straight: 0 }, walk: { ped: 0, centerline: 0, straight: 0 }, eta: { kmb: [0, 0], ctb: [0, 0], nlb: [0, 0], mtr: [0, 0] } };
+const betaStats = { road: { official: 0, tdas: 0, roadnet: 0, straight: 0 }, walk: { ped: 0, centerline: 0, straight: 0 } };
 let lastGpsAcc = null, dedupeLog = [], lastRoadDiag = [], lastWalkDiag = [];
 /* 參數：全部集中在這裏，方便測試時調整 */
 const SPEED = { rO: 400, rD: 700, trMin: 5, maxRides: 3, directN: 40, directKeys: 160, firstKeys: 100, chosenKeys: 300, extraPlans: 80, extraKeys: 500, suppKeys: 500, suppSpots: 999, originStops: 25, etaMs: 8000, phaseMs: 6000, walkMs: 3000, refineN: 16, beam: 150, merge: 1, spec: 0, budgetMs: 6000, hubs: 1, nocache: 0, sched: 1, op: 1, nightSlack: 30, opHorizon: 75, shiftN: 12, shiftKeys: 120, waitSaveMin: 5, waitSaveSlack: 5, ctbSampleMax: 4, tr2Share: 0.3 };
@@ -1394,6 +1394,7 @@ function evalPlan(plan, ctx) {
     if (n + 1 < plan.legs.length) {
       const nx = plan.legs[n + 1];
       const a = stops.get(r.stops[L.j]), b = stops.get(nx.r.stops[nx.i]);
+      if (!a || !b) return { drop: 'nodata', route: r.route };
       leg.walkAfter = realMin(a, b, hav(a.lat, a.lng, b.lat, b.lng), true);
       if (leg.walkAfter > SPEED.trMin) return { drop: 'walk', route: r.route }; // 真實轉乘步行超過上限（5 分鐘）直接剔除
       t += leg.walkAfter * 60000;
@@ -1523,27 +1524,37 @@ function withTimeout(p, ms) {
     p.then(v => { clearTimeout(t); res(v); }, e => { clearTimeout(t); rej(e); });
   });
 }
-function getJSON1(url, ms, noStore) {
-  return withTimeout((async () => {
-    const r = await fetch(url, (noStore || (SPEED.nocache && /etabus|citybus/.test(url))) ? { cache: 'no-store' } : undefined);
-    if (!r.ok) throw new Error('伺服器回應 ' + r.status);
-    return await r.json();
-  })(), ms);
+async function fetchTimed(url, opts, ms) {
+  const ctl = new AbortController();
+  const to = setTimeout(() => ctl.abort(), ms);
+  try {
+    return await fetch(url, Object.assign({}, opts || {}, { signal: ctl.signal }));
+  } catch (e) {
+    if (e && e.name === 'AbortError') { const ae = new Error('等了太久沒有回應'); ae.name = 'AbortError'; throw ae; }
+    throw e;
+  } finally {
+    clearTimeout(to);
+  }
+}
+async function getJSON1(url, ms, noStore) {
+  const opts = (noStore || (SPEED.nocache && /etabus|citybus/.test(url))) ? { cache: 'no-store' } : undefined;
+  const r = await fetchTimed(url, opts, ms);
+  if (!r.ok) throw new Error('伺服器回應 ' + r.status);
+  return await r.json();
 }
 async function getJSON(url, ms = 30000, tries = 3, noStore = false) {
+  tries = Math.max(1, tries | 0);
   let err;
   for (let i = 0; i < tries; i++) {
     try { return await getJSON1(url, ms, noStore); }
     catch (e) { err = e; if (i < tries - 1) await new Promise(r => setTimeout(r, 700 * (i + 1))); }
   }
-  throw new Error(err.message + (tries > 1 ? '（已重試 ' + tries + ' 次）' : ''));
+  throw new Error((err ? err.message : '查詢失敗') + (tries > 1 ? '（已重試 ' + tries + ' 次）' : ''));
 }
-function getText(url, ms = 20000) {
-  return withTimeout((async () => {
-    const r = await fetch(url);
-    if (!r.ok) throw new Error('伺服器回應 ' + r.status);
-    return await r.text();
-  })(), ms);
+async function getText(url, ms = 20000) {
+  const r = await fetchTimed(url, undefined, ms);
+  if (!r.ok) throw new Error('伺服器回應 ' + r.status);
+  return await r.text();
 }
 if (location.origin === 'null' || location.protocol !== 'https:') {
   const w = $('#envWarn');
@@ -1892,7 +1903,7 @@ const CometFX = (() => {
 const stopLayer = L.layerGroup().addTo(map);
 map.createPane('ghostPane'); map.getPane('ghostPane').style.zIndex = 390;
 const ghostLayer = L.layerGroup().addTo(map), routeLayer = L.layerGroup().addTo(map);
-let ghostData = [], activeGhostLeg = -1, previewRouteState = null;
+let ghostData = [], activeGhostLeg = -1, previewRouteState = null, drawSeq = 0;
 const pts = { o: null, d: null }; // {lat,lng,label,marker,gps}
 const inHK = (lat, lng) => HK_BOUNDS.pad(0.05).contains([lat, lng]);
 
@@ -1913,7 +1924,7 @@ function setView(v) {
   document.body.dataset.view = v;
   const sh = $('#sheet'); sh.hidden = v === 'home' || v === 'map'; sh.classList.toggle('half', v === 'detail');
   document.body.classList.toggle('inSheet', v !== 'home');
-  $('#mapDock').hidden = !(v === 'detail' || v === 'map'); $('#sum').hidden = v === 'home'; $('#refEta').hidden = !(v === 'results' || v === 'detail');
+  $('#mapDock').hidden = !(v === 'detail' || v === 'map'); $('#fsBtn').hidden = false; $('#sum').hidden = v === 'home'; $('#refEta').hidden = !(v === 'results' || v === 'detail');
   $('#peek').hidden = !(v === 'home' && current && current.length);
   if (v === 'results' || v === 'detail') $('#sum').innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg><span>' + esc((pts.o ? pts.o.label : '目前位置') + ' → ' + (pts.d ? pts.d.label : '')) + '</span>';
   else if (v === 'home') { openBox(); collapseHome(); }
@@ -2183,7 +2194,7 @@ async function fetchEta(key, store, noStore) {
   try {
     if (p[0] === 'k') store.set(key, (await getJSON(`${KMB}/route-eta/${encodeURIComponent(p[1])}/${encodeURIComponent(p[2])}`, SPEED.etaMs, 1, !!noStore)).data);
     else if (p[0] === 'm') {
-      const r = await withTimeout(fetch(MTR_ETA, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ language: 'zh', routeName: p[1] }), cache: noStore ? 'no-store' : undefined }), SPEED.etaMs);
+      const r = await fetchTimed(MTR_ETA, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ language: 'zh', routeName: p[1] }), cache: noStore ? 'no-store' : undefined }, SPEED.etaMs);
       if (!r.ok) throw new Error('HTTP ' + r.status);
       store.set(key, { t: Date.now(), j: await r.json() });
     } else if (p[0] === 'n') {
@@ -2200,6 +2211,7 @@ async function runSearch(boost) {
   schedUsed = 0; traceLog = []; dedupeLog = []; const traceName = DEBUG ? new URLSearchParams(location.search).get('trace') : null; const T0 = performance.now(); tmLog = []; const tm = l => tmLog.push(l + '：' + ((performance.now() - T0) / 1000).toFixed(1) + ' 秒');
   $('#selInfo').innerHTML = '';
   $('#results').innerHTML = '<div class="grp g-d">直達</div><div class="skel"></div><div class="skel"></div><div class="grp g-t">駁車</div><div class="skel"></div><div class="skel"></div>';   // 骨架屏：搜索期間先顯示結果頁的輪廓
+  drawSeq++; selectedIdx = -1; previewRouteState = null; ghostLayer.clearLayers(); ghostData = []; activeGhostLeg = -1;
   setView('results'); $('#sum').classList.add('pulse');
   routeLayer.clearLayers(); stopLayer.clearLayers();
   try {
@@ -3376,7 +3388,7 @@ function showGhostLeg(k) {
     if (sel) sel.classList.add('ghost-on');
   }
 }
-async function drawRoad(idx, legs, nt, legLines) {
+async function drawRoad(idx, legs, nt, legLines, seq) {
   try {
     const pts = legs.map(l => l.r.stops.slice(l.i, l.j + 1).map(id => nt.stops.get(id)));
     const ckey = legs.map(l => l.r.id + ':' + l.i + '-' + l.j).join('|');
@@ -3398,12 +3410,12 @@ async function drawRoad(idx, legs, nt, legLines) {
       setStatus(`第 ${k + 1} 程路線來源：${src}（貼路 ${res.ok}／${res.total}；政府服務累計成功 ${tdasOk} 次、失敗 ${tdasDead} 次）`);
       res.coords = despur(res.coords);
       results.push({ res, col: LEG_COLORS[k % LEG_COLORS.length], k, src });
-      if (selectedIdx !== idx) return;
+      if (seq !== drawSeq || selectedIdx !== idx) return;
     }
     roadCache.set(ckey, results);
     }
     const speeds = await speedsP;
-    if (selectedIdx !== idx) return;
+    if (seq !== drawSeq || selectedIdx !== idx) return;
     lastRoadDiag = results.map(({ res, k, src }) => ({
       leg: k + 1, route: legs[k].r.route, co: legs[k].r.co[0], src: src || '快取',
       avg: res.avg ?? null, rev: res.rev ?? null, missed: res.missed ?? 0, ok: res.ok, total: res.total
@@ -3494,6 +3506,7 @@ let stopDots = [];
 const roadCache = new Map();   // 已建立的駕駛路線：再打開同一方案不用重新建立
 /* 清除近乎原路折返的小尖角（例如貼到站位時多走一小段再回頭） */
 function despur(c) {
+  if (!c || c.length < 3) return c ? c.slice() : [];
   let pts = c.slice();
   for (let pass = 0; pass < 4; pass++) {
     let changed = false; const out = [pts[0]];
@@ -3507,8 +3520,17 @@ function despur(c) {
   }
   return pts;
 }
+function syncKmbDirectPlan(item, nev) {
+  if (!item || !nev || !nev.legs || nev.legs.length !== 1) return item.plan;
+  const nl = nev.legs[0], ol = item.plan.legs[0];
+  if (nl.i === ol.i && nl.j === ol.j) return item.plan;
+  const dO = searchState && searchState.oNear ? (searchState.oNear.get(nl.r.stops[nl.i]) ?? item.plan.dO) : item.plan.dO;
+  const dD = searchState && searchState.dNear ? (searchState.dNear.get(nl.r.stops[nl.j]) ?? item.plan.dD) : item.plan.dD;
+  return { ...item.plan, dO, dD, legs: [{ r: nl.r, i: nl.i, j: nl.j }] };
+}
 async function selectResult(idx) {
   const item = current[idx]; if (!item) return;
+  const seq = ++drawSeq;
   let ev = item.ev; const nt = searchState.net;
   selectedIdx = idx; saveSession();
   document.querySelectorAll('.res').forEach(e => e.setAttribute('aria-selected', String(+e.dataset.idx === idx)));
@@ -3518,10 +3540,10 @@ async function selectResult(idx) {
   routeLayer.clearLayers(); stopDots = []; CometFX.clear();
   const stopsOf = l => [nt.stops.get(l.r.stops[l.i]), nt.stops.get(l.r.stops[l.j])];
   const pairs = []; let prev = pts.o;
-  ev.legs.forEach(l => { const [bs, as] = stopsOf(l); pairs.push([prev, bs]); prev = as; });
-  pairs.push([prev, pts.d]);
+  ev.legs.forEach(l => { const [bs, as] = stopsOf(l); if (prev && bs) pairs.push([prev, bs]); prev = as; });
+  if (prev && pts.d) pairs.push([prev, pts.d]);
   const fetchedWalk = await prefetchWalk(pairs, '查詢步行路線', true);
-  if (selectedIdx !== idx) return;
+  if (seq !== drawSeq || selectedIdx !== idx) return;
   if (fetchedWalk > 0 && searchState && searchState.store) {
     const rCtx = { now: searchState.now, store: searchState.store, stops: nt.stops, o: pts.o, d: pts.d };
     const L0 = item.plan.legs[0];
@@ -3532,7 +3554,7 @@ async function selectResult(idx) {
     if (nev.drop === 'walk') toast('注意：實查轉乘步行超過 ' + SPEED.trMin + ' 分鐘，建議改選其他方案');
     else if (nev.drop === 'nobus') toast('注意：計入真實步行後，可能趕唔上原定轉乘班次');
     else if (!nev.drop) {
-      let finP = item.plan, finE = nev;
+      let finP = isKmbD ? syncKmbDirectPlan(item, nev) : item.plan, finE = nev;
       if (!isKmbD && searchState.dNear) {
         const ra = refineAlight(item.plan, nev, searchState.dNear, rCtx);
         if (ra.plan !== item.plan) {
@@ -3541,7 +3563,7 @@ async function selectResult(idx) {
           const nStop = nt.stops.get(nLast.r.stops[nLast.j]);
           if (nStop) {
             const fw2 = await prefetchWalk([[nStop, pts.d]], '更新較近落車站步行路線', true);
-            if (selectedIdx !== idx) return;
+            if (seq !== drawSeq || selectedIdx !== idx) return;
             if (fw2 > 0) { const re2 = evalPlan(finP, rCtx); if (!re2.drop) finE = re2; }
           }
         }
@@ -3553,8 +3575,9 @@ async function selectResult(idx) {
   lastWalkDiag = [];
   const allPts = [[pts.o.lat, pts.o.lng], [pts.d.lat, pts.d.lng]], pendingWalks = [];
   const walk = (a, b, col) => {
-    const k = a && b ? pedKey(a, b) : '', path = k ? pedPath.get(k) : null;
-    const rawD = a && b ? Math.round(hav(a.lat, a.lng, b.lat, b.lng)) : 0;
+    if (!a || !b) return;
+    const k = pedKey(a, b), path = k ? pedPath.get(k) : null;
+    const rawD = Math.round(hav(a.lat, a.lng, b.lat, b.lng));
     const pl = L.polyline(path || [[a.lat, a.lng], [b.lat, b.lng]], { color: '#181b22', weight: path ? 3.5 : 2.5, opacity: path ? .82 : .38, dashArray: path ? '1 7' : '4 6', lineCap: 'round' }).addTo(routeLayer);   // 查到真實路線用深色點線，查不到的估算直線畫成淡色虛線
     const wd = { idx: lastWalkDiag.length + 1, src: path ? 'PedRoute' : '直線', m: path ? Math.round(pedCache.get(k) || rawD) : rawD };
     lastWalkDiag.push(wd);
@@ -3567,41 +3590,44 @@ async function selectResult(idx) {
   ev.legs.forEach((l, k) => {
     const col = LEG_COLORS[k % LEG_COLORS.length], [bs, as] = stopsOf(l);
     const segIds = l.r.stops.slice(l.i, l.j + 1);
-    const seg = segIds.map(id => { const x = nt.stops.get(id); return [x.lat, x.lng]; });
-    const initLines = [L.polyline(seg, { color: '#fff', weight: 8.5, opacity: .94, lineCap: 'round' }).addTo(routeLayer), L.polyline(seg, { color: col, weight: 5.5, opacity: .97, lineCap: 'round' }).addTo(routeLayer)];
+    const segItems = segIds.map((id, qi) => ({ si: l.i + qi, st: nt.stops.get(id) })).filter(x => x.st);
+    const seg = segItems.map(x => [x.st.lat, x.st.lng]);
+    const initLines = seg.length >= 2 ? [L.polyline(seg, { color: '#fff', weight: 8.5, opacity: .94, lineCap: 'round' }).addTo(routeLayer), L.polyline(seg, { color: col, weight: 5.5, opacity: .97, lineCap: 'round' }).addTo(routeLayer)] : [];
     legLines.push(initLines); allPts.push(...seg);
-    seg.forEach((q, qi) => {
-      const si = l.i + qi, stObj = nt.stops.get(segIds[qi]);
+    segItems.forEach(({ si, st }, qi) => {
+      const q = [st.lat, st.lng];
       const dot = L.circleMarker(q, { radius: 3.8, color: '#1a1e26', weight: 1.8, fillColor: '#fff', fillOpacity: 1 }).addTo(routeLayer);
-      if (stObj) dot.bindTooltip(esc(l.r.route + ' · ' + stObj.name), { direction: 'top', offset: [0, -6] });
-      dot._meta = { k, si, isEnd: qi === 0 || qi === seg.length - 1, lat: q[0], lng: q[1], offRoute: false };
+      dot.bindTooltip(esc(l.r.route + ' · ' + st.name), { direction: 'top', offset: [0, -6] });
+      dot._meta = { k, si, isEnd: qi === 0 || qi === segItems.length - 1, lat: q[0], lng: q[1], offRoute: false };
       dot.on('click', ev => { L.DomEvent.stopPropagation(ev); etaCtx = { r: l.r, i: si, nt, offRoute: !!(dot._meta && dot._meta.offRoute) }; $('#etaBox').hidden = false; loadEta(); });
       stopDots.push(dot);
     });
-    walk(prev, bs, '#181b22');
-    const hp = L.marker([bs.lat, bs.lng], { icon: hudPin(k + 1, l.r), zIndexOffset: 600 }).addTo(routeLayer);
-    if (ev.legs.length > 1) hp.on('click', e => { L.DomEvent.stopPropagation(e); showGhostLeg(activeGhostLeg === k ? -1 : k); });
+    if (bs) {
+      walk(prev, bs, '#181b22');
+      const hp = L.marker([bs.lat, bs.lng], { icon: hudPin(k + 1, l.r), zIndexOffset: 600 }).addTo(routeLayer);
+      if (ev.legs.length > 1) hp.on('click', e => { L.DomEvent.stopPropagation(e); showGhostLeg(activeGhostLeg === k ? -1 : k); });
+    }
     prev = as;
   });
   walk(prev, pts.d, '#0d1620');
   lastBounds = L.latLngBounds(allPts);
-  drawRoad(idx, ev.legs, nt, legLines);
-  if (pendingWalks.length) upgradeWalkLines(idx, pendingWalks, item, nt);
+  drawRoad(idx, ev.legs, nt, legLines, seq);
+  if (pendingWalks.length) upgradeWalkLines(idx, pendingWalks, item, nt, seq);
   map.fitBounds(lastBounds, { paddingTopLeft: [30, 70], paddingBottomRight: [30, Math.round(innerHeight * 0.5) + 20] });
 }
 
 /* 兩層步行貼路背景補畫：
    第 1 層：背景重試地政總署 PedRoute（最長 8 秒），查到即刻原地換成真實行人路線；
    第 2 層：若 PedRoute 仍失敗，改用本地地政總署道路中線（csdi:CENTERLINE）雙向街道步行備援，避免穿大廈畫直線 */
-async function upgradeWalkLines(idx, pendingWalks, item, nt) {
+async function upgradeWalkLines(idx, pendingWalks, item, nt, seq) {
   let updatedPed = false;
   for (const pw of pendingWalks) {
-    if (selectedIdx !== idx) return;
+    if (seq !== drawSeq || selectedIdx !== idx) return;
     const { a, b, pl, wd } = pw, k = pedKey(a, b);
     // 第 1 層：背景再查一次 PedRoute（force=true，含無 travelMode 重試）
     if (!pedPath.has(k)) {
       await Promise.race([pedRoute(a, b, true), new Promise(r => setTimeout(r, 8000))]);
-      if (selectedIdx !== idx) return;
+      if (seq !== drawSeq || selectedIdx !== idx) return;
     }
     const p1 = pedPath.get(k);
     if (p1 && p1.length >= 2) {
@@ -3615,7 +3641,7 @@ async function upgradeWalkLines(idx, pendingWalks, item, nt) {
     let gotStreet = false;
     try {
       await ensureRoadTiles([[a, b]]);
-      if (selectedIdx !== idx) return;
+      if (seq !== drawSeq || selectedIdx !== idx) return;
       const d = hav(a.lat, a.lng, b.lat, b.lng);
       const rn = RoadNet.route(a, b, false, Math.max(450, d * 2.4 + 180));
       if (rn && rn.coords && rn.coords.length >= 2) {
@@ -3628,27 +3654,32 @@ async function upgradeWalkLines(idx, pendingWalks, item, nt) {
     } catch (e) { /* 第 3 層兜底：維持淡色直線虛線 */ }
     if (!gotStreet) betaStats.walk.straight++;
   }
-  if (updatedPed && selectedIdx === idx && searchState && searchState.store && item) {
+  if (updatedPed && seq === drawSeq && selectedIdx === idx && searchState && searchState.store && item) {
     const rCtx = { now: searchState.now, store: searchState.store, stops: nt.stops, o: pts.o, d: pts.d };
     const L0 = item.plan.legs[0];
     const isKmbD = item.plan.legs.length === 1 && isWholeEta(L0.r) && searchState.store.has(boardKey(L0));
     const nev = isKmbD ? evalDirectKmb(L0.r, searchState.oNear, searchState.dNear, rCtx) : evalPlan(item.plan, rCtx);
-    if (!nev.drop && Math.round(nev.totalSec / 60) !== Math.round(item.ev.totalSec / 60)) {
-      item.ev = nev; renderResults(false);
+    if (!nev.drop) {
+      const finP = isKmbD ? syncKmbDirectPlan(item, nev) : item.plan;
+      if (finP !== item.plan || Math.round(nev.totalSec / 60) !== Math.round(item.ev.totalSec / 60)) {
+        item.plan = finP; item.ev = nev; renderResults(false);
+      }
     }
   }
 }
 
 /* ---------- 點巴士號碼牌：查看該路線在上車站的實時到站 ---------- */
-let etaCtx = null;
+let etaCtx = null, etaSeq = 0;
 let etaLast = 0, etaLastKey = '';
 async function loadEta() {
   if (!etaCtx) return;
   const ek = etaCtx.r.id + '|' + etaCtx.i;
   if (ek === etaLastKey && Date.now() - etaLast < 4000) { toast('請稍等幾秒再刷新，避免查詢太頻密'); return; }
   etaLast = Date.now(); etaLastKey = ek;
+  const seq = ++etaSeq;
   const { r, i, nt, offRoute } = etaCtx;
-  $('#etaTitle').innerHTML = rtBadge(r) + ' 往' + esc(r.dest) + '<div class="hint" style="font-weight:400">' + esc(nt.stops.get(r.stops[i]).name) + '</div>' + (offRoute ? '<div class="hint" style="color:var(--warn);font-weight:400;margin-top:2px">此站偏離常規路線，可能屬臨時／特別改道站</div>' : '');
+  const stObj = nt && nt.stops ? nt.stops.get(r.stops[i]) : null;
+  $('#etaTitle').innerHTML = rtBadge(r) + ' 往' + esc(r.dest) + '<div class="hint" style="font-weight:400">' + esc(stObj ? stObj.name : '車站') + '</div>' + (offRoute ? '<div class="hint" style="color:var(--warn);font-weight:400;margin-top:2px">此站偏離常規路線，可能屬臨時／特別改道站</div>' : '');
   $('#etaBody').textContent = '查詢中…';
   try {
     let list;
@@ -3656,11 +3687,15 @@ async function loadEta() {
       const d = (await getJSON(`${KMB}/eta/${r.stops[i]}/${encodeURIComponent(r.route)}/${r.st}`, 8000, 1, true)).data || [];
       list = d.filter(x => x.eta && x.dir === r.bound.kmb).map(x => ({ t: Date.parse(x.eta), rmk: x.rmk_tc || '' })).filter(x => isFinite(x.t)).sort((a, b) => a.t - b.t);
     } else { const st = new Map(); await fetchEta(boardKey({ r, i }), st, true); list = etaAt(r, i, st); }
+    if (seq !== etaSeq) return;
     const now = Date.now();
     $('#etaBody').innerHTML = (list && list.length)
       ? list.slice(0, 4).map(x => { const m = Math.max(0, Math.round((x.t - now) / 60000)); return `<div style="font-size:18px;margin:4px 0"><b>${m === 0 ? '即將到達' : m + ' 分鐘'}</b>${x.rmk && x.rmk.indexOf('原定') >= 0 ? '<span class="hint">（原定班次）</span>' : ''}</div>`; }).join('') + `<div class="hint">更新時間 ${new Date().toLocaleTimeString('zh-HK')}</div>`
       : '現在沒有這條路線的到站預報。';
-  } catch (e) { $('#etaBody').innerHTML = '暫時查不到（伺服器可能限制了查詢次數），請等一會再按刷新。'; }
+  } catch (e) {
+    if (seq !== etaSeq) return;
+    $('#etaBody').innerHTML = '暫時查不到（伺服器可能限制了查詢次數），請等一會再按刷新。';
+  }
 }
 function showEta(idx, k, a) {
   const it0 = current[idx], it = a != null && a !== '' && it0 && it0.alts ? it0.alts[+a] : it0; if (!it) return;
@@ -3691,7 +3726,7 @@ async function renderBetaDash() {
 
 function buildTripReport() {
   const out = [];
-  const ver = ($('.ver') && $('.ver').textContent) || 'v19.9';
+  const ver = ($('.ver') && $('.ver').textContent) || 'v19.12';
   out.push(`=== 追巴士 ${ver} 行程診斷 ===`);
   out.push(`時間：${new Date().toLocaleString('zh-HK')}｜畫面：${innerWidth}×${innerHeight} (@${(devicePixelRatio || 1).toFixed(1)}x)`);
   const oSrc = pts.o ? (pts.o.gps ? 'GPS' : (pts.o.label === '屋企' ? '屋企' : '手選')) : '未設';
@@ -3758,7 +3793,7 @@ const coreProbes = [
   ['城巴 ETA', async () => { const j = await getJSON(CTB + '/eta/CTB/001182/101', 10000, 1); return `${(j.data || []).length} 筆`; }],
   ['新大嶼山巴士 ETA', async () => { const j = await getJSON(NLB + '/route.php?action=list', 10000, 1); return `${(j.routes || []).length} 條線`; }],
   ['港鐵巴士 ETA', async () => {
-    const res = await fetch(MTR_ETA, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ language: 'zh', routeName: 'K51' }) });
+    const res = await fetchTimed(MTR_ETA, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ language: 'zh', routeName: 'K51' }) }, 10000);
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const j = await res.json(); return `${(j.busStop || []).length} 站`;
   }],
@@ -3895,15 +3930,19 @@ async function refreshVisibleEtas() {
     store.by = null; store.cby = null; store.mby = null; store.flow = null; store.sched = null;
     const now = Date.now(); searchState.now = now;
     const rCtx = { now, store, stops: nt.stops, o: pts.o, d: pts.d };
+    const prevSel = selectedIdx >= 0 && current[selectedIdx] ? current[selectedIdx] : null;
+    const prevSelKey = prevSel ? planKey(prevSel.plan) : null;
     const aliveD = [], aliveT = [];
     current.forEach((x, idx) => {
       const isDir = idx < nDirect;
       if (vis.includes(x)) {
         const L0 = x.plan.legs[0];
-        const nev = (x.plan.legs.length === 1 && isWholeEta(L0.r) && store.has(boardKey(L0)) && searchState.oNear && searchState.dNear)
+        const isKmbD = x.plan.legs.length === 1 && isWholeEta(L0.r) && store.has(boardKey(L0)) && searchState.oNear && searchState.dNear;
+        const nev = isKmbD
           ? evalDirectKmb(L0.r, searchState.oNear, searchState.dNear, rCtx)
           : evalPlan(x.plan, rCtx);
         if (nev.drop) return; // 班次已開走或不再符合條件，刷新後移除
+        if (isKmbD) x.plan = syncKmbDirectPlan(x, nev);
         x.ev = nev;
       }
       (isDir ? aliveD : aliveT).push(x);
@@ -3917,10 +3956,19 @@ async function refreshVisibleEtas() {
     aliveT.forEach(x => {
       if (bestD === null) { x.tag = ''; return; }
       const dt = rndM(x.ev) - bestD, ws = bestDW - Math.round(x.ev.waitTotal / 60000);
-      x.tag = dt < 0 ? ('快 ' + (-dt) + ' 分') : (dt === 0 ? ('少等 ' + ws + ' 分') : ('少等 ' + ws + ' 分 · 慢 ' + dt + ' 分'));
+      x.tag = dt < 0 ? ('快 ' + (-dt) + ' 分') : (ws > 0 ? (dt === 0 ? ('少等 ' + ws + ' 分') : ('少等 ' + ws + ' 分 · 慢 ' + dt + ' 分')) : '');
     });
     current = aliveD.concat(aliveT); nDirect = aliveD.length;
     shownD = Math.min(aliveD.length, Math.max(5, shownD)); shownT = Math.min(aliveT.length, Math.max(10, shownT));
+    if (prevSel) {
+      let ni = current.indexOf(prevSel);
+      if (ni < 0 && prevSelKey) ni = current.findIndex(x => planKey(x.plan) === prevSelKey);
+      selectedIdx = ni;
+      if (selectedIdx < 0 && document.body.dataset.view === 'detail') {
+        drawSeq++; routeLayer.clearLayers(); ghostLayer.clearLayers(); ghostData = []; activeGhostLeg = -1; stopDots = []; CometFX.clear();
+        setView('results');
+      }
+    }
     renderResults(false); saveSession();
     toast('已刷新實時到站（' + hkTime(now) + '）');
   } catch (e) { toast('刷新失敗，請稍後再試'); }
@@ -3933,15 +3981,19 @@ setInterval(() => {
   if (v !== 'results' && v !== 'detail') return;
   const now = Date.now();
   let changed = false;
-  for (const x of current) {
-    const f = x.ev && x.ev.legs && x.ev.legs[0];
-    if (!f || !f.board) continue;
+  const tickItem = it => {
+    const f = it && it.ev && it.ev.legs && it.ev.legs[0];
+    if (!f || !f.board) return;
     const nm = Math.max(0, Math.round((f.board.t - now) / 60000));
     if (nm !== f.nextMin) { f.nextMin = nm; changed = true; }
     if (f.next2Min != null && f._n2t) {
       const nm2 = Math.max(0, Math.round((f._n2t - now) / 60000));
       if (nm2 !== f.next2Min) { f.next2Min = nm2; changed = true; }
     }
+  };
+  for (const x of current) {
+    tickItem(x);
+    if (x.alts && x.alts.length) x.alts.forEach(tickItem);
   }
   if (changed) renderResults(false);
 }, 30000);
@@ -4095,11 +4147,13 @@ $('#qD').addEventListener('focus', openBox);
   $('#qD').addEventListener('focus', () => setTimeout(() => { window.scrollTo(0, 0); setVh(); }, 50)); $('#qO').addEventListener('focus', () => setTimeout(() => { window.scrollTo(0, 0); setVh(); }, 50)); }
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 $('#fsBtn').onclick = () => {
+  if (previewRouteState) return;
   const toMap = document.body.dataset.view !== 'map';
   setView(toMap ? 'map' : 'detail');
   setTimeout(() => { if (lastBounds) map.fitBounds(lastBounds, toMap ? { padding: [40, 90] } : { paddingTopLeft: [30, 70], paddingBottomRight: [30, Math.round(innerHeight * 0.5) + 20] }); }, 150);
 };
 $('#sum').onclick = () => {
+  drawSeq++;
   if (previewRouteState) {
     const prev = previewRouteState; previewRouteState = null;
     routeLayer.clearLayers(); ghostLayer.clearLayers(); stopDots = []; CometFX.clear();
@@ -4111,7 +4165,8 @@ $('#sum').onclick = () => {
     $('#routePanel').hidden = false; $('#settingsMask').hidden = false; rpShow(prev.ri);
     return;
   }
-  ghostLayer.clearLayers(); ghostData = []; activeGhostLeg = -1;
+  selectedIdx = -1;
+  routeLayer.clearLayers(); ghostLayer.clearLayers(); ghostData = []; activeGhostLeg = -1; stopDots = []; CometFX.clear();
   clearSession(); setView('home'); collapseHome();
 };
 { let py = null;
@@ -4145,6 +4200,7 @@ async function previewFullRoute(ri) {
   const nt = await loadDb(), r = nt.routes[ri]; if (!r) return;
   const allP = r.stops.map((id, si) => ({ si, s: nt.stops.get(id) })).filter(x => x.s);
   if (allP.length < 2) { toast('未能讀取此路線車站座標'); return; }
+  const seq = ++drawSeq;
   const prevView = document.body.dataset.view || 'home';
   previewRouteState = { ri, prevView };
   $('#routePanel').hidden = true; $('#settingsMask').hidden = true;
@@ -4154,7 +4210,7 @@ async function previewFullRoute(ri) {
   document.body.dataset.view = 'map';
   $('#sheet').hidden = true; $('#peek').hidden = true; $('#refEta').hidden = true;
   document.body.classList.add('inSheet');
-  $('#mapDock').hidden = false; $('#sum').hidden = false;
+  $('#mapDock').hidden = false; $('#fsBtn').hidden = true; $('#sum').hidden = false;
   $('#sum').innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg><span>' + esc(r.route + ' 往' + r.dest + '（全線）') + '</span>';
   const rawPts = allP.map(x => [x.s.lat, x.s.lng]);
   const baseLines = [
@@ -4174,7 +4230,7 @@ async function previewFullRoute(ri) {
   // 背景補畫運輸署官方貼路形狀（不呼叫慢速 TDAS）
   try {
     const res = await routeLegOfficial({ r, i: 0, j: r.stops.length - 1 }, allP.map(x => x.s), nt);
-    if (!previewRouteState || previewRouteState.ri !== ri) return;
+    if (seq !== drawSeq || !previewRouteState || previewRouteState.ri !== ri) return;
     if (res && res.coords && res.coords.length >= 2) {
       const clean = despur(res.coords);
       baseLines.forEach(x => routeLayer.removeLayer(x));
@@ -4192,7 +4248,7 @@ $('#rpList').addEventListener('click', async e => {
   if (st) { const nt = await loadDb(), r = nt.routes[+st.dataset.ri]; etaCtx = { r, i: +st.dataset.i, nt }; $('#etaBox').hidden = false; loadEta(); return; }
   const it = e.target.closest('.rpitem'); if (it) rpShow(+it.dataset.ri);
 });
-$('#etaClose').onclick = () => { $('#etaBox').hidden = true; };
+$('#etaClose').onclick = () => { etaSeq++; $('#etaBox').hidden = true; };
 { // 拖動結果面板的頂部：向上拉＝全屏結果，向下拉＝一半地圖；點一下摘要＝回到搜索
   let y0 = null;
   $('#sheetHead').addEventListener('pointerdown', e => { if (!e.target.closest('button')) y0 = e.clientY; });
