@@ -387,7 +387,7 @@ body.typing #locate,body.typing .brand,body.typing #btnSet{opacity:0;pointer-eve
 .rc-switch-btn{flex-shrink:0;background:#27d3b0;color:#06231d;border:0;border-radius:7px;padding:4px 9px;font-size:11px;font-weight:700;cursor:pointer}
 .rc-tip{margin-top:8px;padding-top:6px;border-top:1px dashed rgba(255,255,255,.08);font-size:11px;color:var(--muted);opacity:.85}
 #sheetHead{position:relative}
-#autoRefCd{position:absolute;right:14px;bottom:5px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.11);color:var(--muted);font-size:11px;font-weight:600;padding:2px 9px;border-radius:999px;cursor:pointer;font-variant-numeric:tabular-nums;line-height:1.45}
+#autoRefCd{position:absolute;right:14px;bottom:6px;background:none;border:0;color:var(--muted);font-size:11px;font-weight:500;padding:2px 0;cursor:pointer;font-variant-numeric:tabular-nums;line-height:1.4}
 #autoRefCd:active{transform:scale(.94)}
 #autoRefCd.busy{color:#27d3b0;border-color:rgba(39,211,176,.35)}
 .rc-head{padding-bottom:8px;margin-bottom:8px;border-bottom:1px solid rgba(255,255,255,.06)}
@@ -565,7 +565,7 @@ body.home-exp #locate{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 196px)
 </div>
 <div id="envWarn" class="banner" hidden style="position:fixed;z-index:1300;left:12px;right:12px;top:70px"></div>
 <button type="button" class="fab" id="btnSet" aria-label="設定"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
-<div class="brand">追巴士<span class="ver">v19.13</span></div>
+<div class="brand">追巴士<span class="ver">v19.14</span></div>
 <button type="button" class="fab" id="locate" aria-label="回到目前位置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="7" stroke-opacity=".35"/></svg></button>
 
 <div id="homeBox" class="open">
@@ -1937,7 +1937,7 @@ function setView(v) {
   const sh = $('#sheet'); sh.hidden = v === 'home' || v === 'map'; sh.classList.toggle('half', v === 'detail');
   document.body.classList.toggle('inSheet', v !== 'home');
   $('#mapDock').hidden = !(v === 'detail' || v === 'map'); $('#fsBtn').hidden = false; $('#sum').hidden = v === 'home'; $('#refEta').hidden = !(v === 'results' || v === 'detail');
-  const ac = $('#autoRefCd'); if (ac) ac.hidden = !(v === 'results' || v === 'detail') || !(current && current.length);
+  const ac = $('#autoRefCd'); if (ac) ac.hidden = isSearching || !(v === 'results' || v === 'detail') || !(current && current.length);
   $('#peek').hidden = !(v === 'home' && current && current.length);
   if (v === 'results' || v === 'detail') $('#sum').innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg><span>' + esc((pts.o ? pts.o.label : '目前位置') + ' → ' + (pts.d ? pts.d.label : '')) + '</span>';
   else if (v === 'home') { openBox(); collapseHome(); }
@@ -2193,7 +2193,7 @@ function onType(which) {
 }
 
 /* ---------- 搜索 ---------- */
-let dbgPlans = []; let walkLog = []; let lastKeys = 0; let tmLog = []; let chaseInfo = ''; let directReport = []; let current = []; let nDirect = 0, shownD = 0, shownT = 0; let selectedIdx = -1; let searchState = null;
+let dbgPlans = []; let walkLog = []; let lastKeys = 0; let tmLog = []; let chaseInfo = ''; let directReport = []; let current = []; let nDirect = 0, shownD = 0, shownT = 0; let selectedIdx = -1; let searchState = null; let isSearching = false;
 const LEG_COLORS = ['#1a1e26', '#2b3240', '#1f2530', '#333b4a'];
 
 async function pool(items, n, fn, onDone, stop) {
@@ -2224,8 +2224,9 @@ async function runSearch(boost) {
   schedUsed = 0; traceLog = []; dedupeLog = []; const traceName = DEBUG ? new URLSearchParams(location.search).get('trace') : null; const T0 = performance.now(); tmLog = []; const tm = l => tmLog.push(l + '：' + ((performance.now() - T0) / 1000).toFixed(1) + ' 秒');
   $('#selInfo').innerHTML = '';
   $('#results').innerHTML = '<div class="grp g-d">直達</div><div class="skel"></div><div class="skel"></div><div class="grp g-t">駁車</div><div class="skel"></div><div class="skel"></div>';   // 骨架屏：搜索期間先顯示結果頁的輪廓
+  isSearching = true; current = []; nDirect = 0; shownD = 0; shownT = 0;
   drawSeq++; selectedIdx = -1; previewRouteState = null; ghostLayer.clearLayers(); ghostData = []; activeGhostLeg = -1;
-  setView('results'); $('#sum').classList.add('pulse');
+  setView('results'); syncAutoRefUi(false); $('#sum').classList.add('pulse');
   routeLayer.clearLayers(); stopLayer.clearLayers();
   try {
     if (!pts.o || pts.o.gps) {
@@ -2418,7 +2419,7 @@ async function runSearch(boost) {
       shownD = Math.min(D.length, 5); shownT = Math.min(T2.length, 10); selectedIdx = -1;
       searchState = { now, net: nt, store, oNear, dNear, showFn: show };
       renderResults(!final);
-      if (final) { setView('results'); resetAutoRef(); saveSession(); }
+      if (final) { isSearching = false; setView('results'); resetAutoRef(); saveSession(); }
       const dropped = drops.nodata + drops.nobus + drops.nochain;
       const nEst = current.filter(x => x.ev.est).length;
       setStatus((final ? `完成（${hkTime(Date.now())}）。` : '先顯示直達路線，正在搜尋轉乘方案…　') +
@@ -2700,7 +2701,7 @@ async function runSearch(boost) {
     if (!boostRange && !D.length && !T.length) { toast('附近沒有合適的班次，擴大範圍再找一次…'); await runSearch(true); }
   } catch (e) {
     setStatus('搜索失敗：' + e.message + '。請到「資料測試」分頁看看是哪一項不能用。');
-  } finally { $('#sum').classList.remove('pulse'); refreshGo(); progEnd(); savePed().catch(() => {}); if ($('#results').querySelector('.skel')) { $('#results').innerHTML = ''; setView('home'); } }
+  } finally { isSearching = false; syncAutoRefUi(false); $('#sum').classList.remove('pulse'); refreshGo(); progEnd(); savePed().catch(() => {}); if ($('#results').querySelector('.skel')) { $('#results').innerHTML = ''; setView('home'); } }
 }
 function scrollToResults() {
   const el = current.length ? $('#results') : $('#selInfo');
@@ -3753,7 +3754,7 @@ async function renderBetaDash() {
 
 function buildTripReport() {
   const out = [];
-  const ver = ($('.ver') && $('.ver').textContent) || 'v19.13';
+  const ver = ($('.ver') && $('.ver').textContent) || 'v19.14';
   out.push(`=== 追巴士 ${ver} 行程診斷 ===`);
   out.push(`時間：${new Date().toLocaleString('zh-HK')}｜畫面：${innerWidth}×${innerHeight} (@${(devicePixelRatio || 1).toFixed(1)}x)`);
   const oSrc = pts.o ? (pts.o.gps ? 'GPS' : (pts.o.label === '屋企' ? '屋企' : '手選')) : '未設';
@@ -3951,7 +3952,7 @@ let autoRefLeft = AUTO_REF_SEC, autoRefBusy = false, autoRefHiddenAt = 0;
 function syncAutoRefUi(busy) {
   const el = $('#autoRefCd'); if (!el) return;
   const v = document.body.dataset.view;
-  el.hidden = !(v === 'results' || v === 'detail') || !(current && current.length);
+  el.hidden = isSearching || !(v === 'results' || v === 'detail') || !(current && current.length);
   el.classList.toggle('busy', !!busy);
   el.textContent = busy ? '更新中…' : (autoRefLeft + 's 後更新');
 }
@@ -3978,16 +3979,17 @@ function quickRefreshGps() {
 }
 async function refreshVisibleEtas(silent) {
   const isSilent = silent === true;
-  if (autoRefBusy || !current || !current.length || !searchState || !searchState.net) return;
+  if (autoRefBusy || isSearching || !current || !current.length || !searchState || !searchState.net) return;
   autoRefBusy = true;
   const btn = $('#refEta'); btn.classList.add('spin'); btn.disabled = true;
   syncAutoRefUi(true);
   try {
     const nt = searchState.net, store = searchState.store || (searchState.store = new Map());
-    const prevSel = selectedIdx >= 0 && current[selectedIdx] ? current[selectedIdx] : null;
+    const prevSelIdx = selectedIdx;
+    const prevSel = prevSelIdx >= 0 && current[prevSelIdx] ? current[prevSelIdx] : null;
     const prevSelKey = prevSel ? planKey(prevSel.plan) : null;
     const prevBoardT = prevSel && prevSel.ev && prevSel.ev.legs[0] && prevSel.ev.legs[0].board ? prevSel.ev.legs[0].board.t : null;
-    if (prevSel && pts.o && pts.o.gps) await quickRefreshGps();
+    if (pts.o && pts.o.gps) await quickRefreshGps();
     const visSet = new Set(current.slice(0, shownD).concat(current.slice(nDirect, nDirect + shownT)).slice(0, 12));
     if (prevSel) visSet.add(prevSel);
     const vis = [...visSet];
@@ -4002,29 +4004,37 @@ async function refreshVisibleEtas(silent) {
       const isDir = idx < nDirect;
       const isSel = x === prevSel;
       if (visSet.has(x)) {
+        // 若起點用緊 GPS，按最新 GPS 更新目前方案上車站距離
+        if (pts.o && pts.o.gps && x.plan && x.plan.legs && x.plan.legs[0]) {
+          const s0 = nt.stops.get(x.plan.legs[0].r.stops[x.plan.legs[0].i]);
+          if (s0) x.plan.dO = Math.round(hav(pts.o.lat, pts.o.lng, s0.lat, s0.lng));
+        }
         const L0 = x.plan.legs[0];
-        const isKmbD = x.plan.legs.length === 1 && isWholeEta(L0.r) && store.has(boardKey(L0)) && searchState.oNear && searchState.dNear;
+        const isKmbD = !isSilent && x.plan.legs.length === 1 && isWholeEta(L0.r) && store.has(boardKey(L0)) && searchState.oNear && searchState.dNear;
         let nev = isKmbD
           ? evalDirectKmb(L0.r, searchState.oNear, searchState.dNear, rCtx)
           : evalPlan(x.plan, rCtx);
         if (nev.drop) {
-          if (isSel) {
-            // 追緊嘅方案：若因舊步行時間趕唔上，先試按「已在車站」重算（walkO = 0）
+          if (isSel || isSilent) {
+            // 倒數自動更新（isSilent）或追緊方案：唔刪除卡片，先試按「已在車站」重算
             const atStopPlan = { ...x.plan, dO: 0 };
             const atStopEv = evalPlan(atStopPlan, { ...rCtx, o: null });
             if (!atStopEv.drop) {
               x.ev = atStopEv;
               x.expired = false;
-              const nm = Math.max(0, atStopEv.legs[0].nextMin);
-              x.chaseNote = { type: 'hurry', text: '如已在站可趕及（' + (nm < 1 ? '即將到達' : '剩 ' + nm + ' 分') + '）' };
+              if (isSel) {
+                const nm = Math.max(0, atStopEv.legs[0].nextMin);
+                x.chaseNote = { type: 'hurry', text: '如已在站可趕及（' + (nm < 1 ? '即將到達' : '剩 ' + nm + ' 分') + '）' };
+              }
             } else {
-              // 真係已開出或接唔上轉乘：保留卡片並標示狀態，唔無聲消失
               x.expired = true;
-              x.chaseNote = { type: 'expired', text: nev.drop === 'walk' ? '轉乘步行超時，建議切換方案' : '原定班次剛已開出／趕不及轉乘' };
+              if (isSel) {
+                x.chaseNote = { type: 'expired', text: nev.drop === 'walk' ? '轉乘步行超時，建議切換方案' : '原定班次剛已開出／趕不及轉乘' };
+              }
             }
           } else {
             removedCnt++;
-            return; // 非選中方案已過期，移除
+            return; // 僅手動刷新時移除過期嘅非選中方案
           }
         } else {
           if (isKmbD) x.plan = syncKmbDirectPlan(x, nev);
@@ -4033,7 +4043,7 @@ async function refreshVisibleEtas(silent) {
           if (isSel && prevBoardT && nev.legs[0] && nev.legs[0].board && nev.legs[0].board.t > prevBoardT + 90000) {
             const nm = Math.max(0, nev.legs[0].nextMin);
             x.chaseNote = { type: 'shifted', text: '原定班次已過，已自動改計下班（' + (nm < 1 ? '即將' : nm + ' 分後') + '）' };
-          } else {
+          } else if (isSel) {
             x.chaseNote = null;
           }
         }
@@ -4041,24 +4051,27 @@ async function refreshVisibleEtas(silent) {
       (isDir ? aliveD : aliveT).push(x);
     });
     const rndM = e => Math.round(e.totalSec / 60);
-    const cmpItem = (a, b) => (a.expired ? 1 : 0) - (b.expired ? 1 : 0) || rndM(a.ev) - rndM(b.ev);
-    aliveD.sort(cmpItem);
-    aliveT.sort(cmpItem);
-    const liveD = aliveD.filter(x => !x.expired);
-    const bestD = liveD.length ? rndM(liveD[0].ev) : null;
-    const bestDW = liveD.length ? Math.round(liveD[0].ev.waitTotal / 60000) : null;
-    aliveD.forEach((x, i) => { x.tag = !x.expired && x === liveD[0] ? '最快直達' : ''; });
-    aliveT.forEach(x => {
-      if (x.expired || bestD === null) { x.tag = ''; return; }
-      const dt = rndM(x.ev) - bestD, ws = bestDW - Math.round(x.ev.waitTotal / 60000);
-      x.tag = dt < 0 ? ('快 ' + (-dt) + ' 分') : (ws > 0 ? (dt === 0 ? ('少等 ' + ws + ' 分') : ('少等 ' + ws + ' 分 · 慢 ' + dt + ' 分')) : '');
-    });
+    if (!isSilent) {
+      // 只有手動按刷新先重新排序；倒數自動更新保持原定位置唔跳動
+      const cmpItem = (a, b) => (a.expired ? 1 : 0) - (b.expired ? 1 : 0) || rndM(a.ev) - rndM(b.ev);
+      aliveD.sort(cmpItem);
+      aliveT.sort(cmpItem);
+      const liveD = aliveD.filter(x => !x.expired);
+      const bestD = liveD.length ? rndM(liveD[0].ev) : null;
+      const bestDW = liveD.length ? Math.round(liveD[0].ev.waitTotal / 60000) : null;
+      aliveD.forEach(x => { x.tag = !x.expired && x === liveD[0] ? '最快直達' : ''; });
+      aliveT.forEach(x => {
+        if (x.expired || bestD === null) { x.tag = ''; return; }
+        const dt = rndM(x.ev) - bestD, ws = bestDW - Math.round(x.ev.waitTotal / 60000);
+        x.tag = dt < 0 ? ('快 ' + (-dt) + ' 分') : (ws > 0 ? (dt === 0 ? ('少等 ' + ws + ' 分') : ('少等 ' + ws + ' 分 · 慢 ' + dt + ' 分')) : '');
+      });
+    }
     current = aliveD.concat(aliveT); nDirect = aliveD.length;
     shownD = Math.min(aliveD.length, Math.max(5, shownD)); shownT = Math.min(aliveT.length, Math.max(10, shownT));
     if (prevSel) {
       let ni = current.indexOf(prevSel);
       if (ni < 0 && prevSelKey) ni = current.findIndex(x => planKey(x.plan) === prevSelKey);
-      selectedIdx = ni;
+      selectedIdx = ni >= 0 ? ni : prevSelIdx;
     }
     renderResults(false); saveSession();
     if (!isSilent) {
@@ -4074,7 +4087,7 @@ async function refreshVisibleEtas(silent) {
 $('#refEta').onclick = () => refreshVisibleEtas(false);
 $('#autoRefCd').onclick = () => refreshVisibleEtas(false);
 setInterval(() => {
-  if (autoRefBusy || document.hidden || !current || !current.length || !searchState) return;
+  if (autoRefBusy || isSearching || document.hidden || !current || !current.length || !searchState) return;
   const v = document.body.dataset.view;
   if (v !== 'results' && v !== 'detail') return;
   autoRefLeft--;
