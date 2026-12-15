@@ -386,6 +386,13 @@ body.typing #locate,body.typing .brand,body.typing #btnSet{opacity:0;pointer-eve
 .rc-chase.expired{background:rgba(248,113,113,.14);color:#fca5a5;border:1px solid rgba(248,113,113,.34)}
 .rc-switch-btn{flex-shrink:0;background:#27d3b0;color:#06231d;border:0;border-radius:7px;padding:4px 9px;font-size:11px;font-weight:700;cursor:pointer}
 .rc-tip{margin-top:8px;padding-top:6px;border-top:1px dashed rgba(255,255,255,.08);font-size:11px;color:var(--muted);opacity:.85}
+.rc-board-btn{flex-shrink:0;margin-left:6px;padding:3px 9px;border-radius:999px;border:1px solid rgba(39,211,176,.55);background:rgba(39,211,176,.12);color:#27d3b0;font-size:11px;font-weight:700;cursor:pointer;line-height:1.35}
+.rc-board-btn:active{transform:scale(.94)}
+.rc-board-btn.on{background:#27d3b0;color:#05241e;border-color:#27d3b0}
+.rc-riding{display:flex;align-items:center;gap:6px;margin:2px 0 4px 50px;font-size:11.5px;color:#27d3b0;font-weight:600}
+.rc-better{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:5px 0 3px 50px;padding:5px 8px;border-radius:8px;background:rgba(39,211,176,.12);border:1px solid rgba(39,211,176,.32);font-size:11.5px;color:#a7f3d0}
+.rc-better b{color:#27d3b0}
+.rc-better-rt{display:inline-flex;align-items:center;gap:3px;padding:1px 6px;border-radius:5px;background:rgba(39,211,176,.18);color:#ecfdf5;font-weight:700;cursor:pointer}
 #sheetHead{position:relative}
 #autoRefCd{position:absolute;right:14px;bottom:6px;background:none;border:0;color:var(--muted);font-size:11px;font-weight:500;padding:2px 0;cursor:pointer;font-variant-numeric:tabular-nums;line-height:1.4}
 #autoRefCd:active{transform:scale(.94)}
@@ -565,7 +572,7 @@ body.home-exp #locate{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 196px)
 </div>
 <div id="envWarn" class="banner" hidden style="position:fixed;z-index:1300;left:12px;right:12px;top:70px"></div>
 <button type="button" class="fab" id="btnSet" aria-label="設定"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
-<div class="brand">追巴士<span class="ver">v19.14</span></div>
+<div class="brand">追巴士<span class="ver">v19.15</span></div>
 <button type="button" class="fab" id="locate" aria-label="回到目前位置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="7" stroke-opacity=".35"/></svg></button>
 
 <div id="homeBox" class="open">
@@ -1384,7 +1391,8 @@ function mkLeg(r, i, j, pick, after, arriveT, wait, now, est, synth) {
 function evalPlan(plan, ctx) {
   const { now, store, stops } = ctx;
   const s0 = stops.get(plan.legs[0].r.stops[plan.legs[0].i]);
-  const walkO = (ctx.o && s0 ? realMin(ctx.o, s0, plan.dO, true) : walkTr(plan.dO)) || 0;
+  const rawD0 = (ctx.o && s0) ? hav(ctx.o.lat, ctx.o.lng, s0.lat, s0.lng) : plan.dO;
+  const walkO = rawD0 <= 80 ? 0 : ((ctx.o && s0 ? realMin(ctx.o, s0, rawD0, true) : walkTr(rawD0)) || 0);
   let t = now + walkO * 60000, est = false;
   const legs = [];
   for (let n = 0; n < plan.legs.length; n++) {
@@ -1428,7 +1436,8 @@ function evalDirectKmb(r, oNear, dNear, ctx) {
     const arr = etaAt(r, i, store);
     if (!arr) return { drop: 'nodata', route: r.route };
     const si = stops.get(r.stops[i]);
-    const walkO = (ctx.o && si ? realMin(ctx.o, si, dO, true) : walkTr(dO)) || 0, t = now + walkO * 60000;
+    const rawDO = (ctx.o && si) ? hav(ctx.o.lat, ctx.o.lng, si.lat, si.lng) : dO;
+    const walkO = rawDO <= 80 ? 0 : ((ctx.o && si ? realMin(ctx.o, si, rawDO, true) : walkTr(rawDO)) || 0), t = now + walkO * 60000;
     const pi = arr.findIndex(x => x.t >= t + (walkO > 0 ? 25000 : 0));
     if (pi < 0) continue;
     sawBus = true;
@@ -1942,7 +1951,7 @@ function setView(v) {
   if (v === 'results' || v === 'detail') $('#sum').innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg><span>' + esc((pts.o ? pts.o.label : '目前位置') + ' → ' + (pts.d ? pts.d.label : '')) + '</span>';
   else if (v === 'home') { openBox(); collapseHome(); }
   setTimeout(() => map.invalidateSize(), 80);
-  if (v === 'detail' || v === 'map') CometFX.kick(); else CometFX.clear();
+  if (v === 'detail' || v === 'map') { CometFX.kick(); if (typeof startChaseGps === 'function') startChaseGps(); } else { CometFX.clear(); if (typeof stopChaseGps === 'function') stopChaseGps(); }
   if (v === 'map') navStart();
 }
 /* ---------- 導航到上車站：只在按下導航時才持續定位，結束導航或離開就停止（省電） ---------- */
@@ -2224,6 +2233,7 @@ async function runSearch(boost) {
   schedUsed = 0; traceLog = []; dedupeLog = []; const traceName = DEBUG ? new URLSearchParams(location.search).get('trace') : null; const T0 = performance.now(); tmLog = []; const tm = l => tmLog.push(l + '：' + ((performance.now() - T0) / 1000).toFixed(1) + ' 秒');
   $('#selInfo').innerHTML = '';
   $('#results').innerHTML = '<div class="grp g-d">直達</div><div class="skel"></div><div class="skel"></div><div class="grp g-t">駁車</div><div class="skel"></div><div class="skel"></div>';   // 骨架屏：搜索期間先顯示結果頁的輪廓
+  if (typeof clearBoardState === 'function') clearBoardState(false);
   isSearching = true; current = []; nDirect = 0; shownD = 0; shownT = 0;
   drawSeq++; selectedIdx = -1; previewRouteState = null; ghostLayer.clearLayers(); ghostData = []; activeGhostLeg = -1;
   setView('results'); syncAutoRefUi(false); $('#sum').classList.add('pulse');
@@ -2876,20 +2886,45 @@ function markEtaTipSeen() {
 }
 function renderResults(searching) {
   const box = $('#results');
-  const card = ({ ev, plan, tag, alts, chaseNote, expired }, idx) => {
+  const card = (item, idx) => {
+    const { ev, plan, tag, alts, chaseNote, expired } = item;
     const first = ev.legs[0], nt = searchState.net;
+    const isSelCard = idx === selectedIdx;
+    const bsState = (typeof boardState !== 'undefined' && boardState && boardState.item === item) ? boardState : null;
+    const bLeg = bsState ? bsState.legIdx : -1;
     const mins = Math.max(1, Math.round(ev.totalSec / 60));
-    const etaTxt = first.nextMin < 1 ? '即將' : first.nextMin + ' 分';
-    const etaCls = first.nextMin < 6 ? 'y' : 'g';
+    let etaTxt = first.nextMin < 1 ? '即將' : first.nextMin + ' 分';
+    let etaCls = first.nextMin < 6 ? 'y' : 'g';
+    if (bLeg >= 0) {
+      if (bLeg + 1 < ev.legs.length) {
+        const nw = Math.max(0, Math.round(ev.legs[bLeg + 1].wait / 60000));
+        etaTxt = '轉車 ' + (nw < 1 ? '即將' : nw + ' 分');
+        etaCls = nw < 5 ? 'y' : 'g';
+      } else {
+        etaTxt = '乘搭中';
+        etaCls = 'g';
+      }
+    }
     const tagCls = tag && tag.indexOf('少等') >= 0 ? 'wait' : 'good';
     const walkRow = (m, end) => `<div class="rc-walk"><i></i><span>步行 ${m} 分${end ? '到終點' : '往車站'}</span></div>`;
-    const rail = (ev.walkO > 0 ? walkRow(ev.walkO, false) : '') + ev.legs.map((l, k) => {
+    const rail = (bLeg < 0 && ev.walkO > 0 ? walkRow(ev.walkO, false) : '') + ev.legs.map((l, k) => {
       const bs = nt.stops.get(l.r.stops[l.i]), as = nt.stops.get(l.r.stops[l.j]);
-      const sched = l.board.rmk && l.board.rmk.indexOf('原定') >= 0;
+      const sched = l.board && l.board.rmk && l.board.rmk.indexOf('原定') >= 0;
       const w = Math.max(0, Math.round(l.wait / 60000));
       const trWalk = k > 0 ? ev.legs[k - 1].walkAfter : 0;
-      const trRow = k > 0 ? `<div class="rc-tr">${trWalk > 0 ? `<span class="rc-tw">步行 ${trWalk} 分</span>` : '<span>原站轉乘</span>'}<span>·</span><span>等 <span class="wt ${w < 5 ? 'y' : 'g'}">${w} 分</span></span>${l.tight && w <= 1 ? '<span class="rc-tight">緊逼</span>' : ''}${sched ? '<span class="rc-sched">時間表</span>' : ''}</div>` : '';
-      const legRow = `<div class="rc-leg" data-k="${k}">${rtBadge(l.r, k)}<div class="rc-stops"><div class="rc-s1">${esc(bs.name)}</div><div class="rc-s2">${esc(as.name)}</div></div><span class="rc-cnt">${l.nStops} 站</span></div>`;
+      const trRow = (k > 0 && k > bLeg) ? `<div class="rc-tr">${trWalk > 0 ? `<span class="rc-tw">步行 ${trWalk} 分</span>` : '<span>原站轉乘</span>'}<span>·</span><span>等 <span class="wt ${w < 5 ? 'y' : 'g'}">${w} 分</span></span>${l.tight && w <= 1 ? '<span class="rc-tight">緊逼</span>' : ''}${sched ? '<span class="rc-sched">時間表</span>' : ''}</div>` : '';
+      const showBoardBtn = isSelCard && !expired && (k === bLeg || k === bLeg + 1);
+      const boardBtnHtml = showBoardBtn ? `<button type="button" class="rc-board-btn${k <= bLeg ? ' on' : ''}" data-bk="${k}" title="${k <= bLeg ? '取消已上車狀態' : '標記已上車'}">${k <= bLeg ? '已上 ✓' : '已上'}</button>` : '';
+      const legRow = `<div class="rc-leg" data-k="${k}">${rtBadge(l.r, k)}<div class="rc-stops"><div class="rc-s1">${esc(bs ? bs.name : '')}</div><div class="rc-s2">${esc(as ? as.name : '')}</div></div><span class="rc-cnt">${l.nStops} 站</span>${boardBtnHtml}</div>`;
+      let ridingRow = '';
+      if (k === bLeg && bsState) {
+        const remM = Math.max(1, Math.round((l.arrive - Date.now()) / 60000));
+        ridingRow = `<div class="rc-riding">乘搭中 · 約 ${remM} 分抵${esc(as ? as.name : '轉乘站')}</div>`;
+      }
+      let betterRow = '';
+      if (bsState && k === bLeg + 1 && bsState.betterAlts && bsState.betterAlts.length) {
+        betterRow = `<div class="rc-better"><b>轉車站更快接駁</b>${bsState.betterAlts.map(ba => `<span class="rc-better-rt" data-sri="${ba.ri}" data-si="${ba.i}">${esc(ba.route)} 等${ba.waitMin === 0 ? '即將' : ba.waitMin + '分'} (快${ba.saveMin}分)</span>`).join('')}</div>`;
+      }
       let sameRow = '';
       if (k === ev.legs.length - 1 && k > 0 && searchState && searchState.dNear && searchState.store) {
         const sAlts = sameStopAlts(nt, searchState.store, searchState.dNear, plan, ev, k, searchState.now);
@@ -2897,15 +2932,22 @@ function renderResults(searching) {
           sameRow = `<div class="rc-same"><span class="rc-same-lbl">同站可搭</span>${sAlts.map(a => `<span class="rc-same-rt" data-sri="${a.ri}" data-si="${a.i}">${esc(a.r.route)}${a.waitMin !== null ? ` <span class="sw${a.waitMin < 5 ? ' y' : ''}">${a.waitMin === 0 ? '即將' : a.waitMin + '分'}</span>` : ''}</span>`).join('')}</div>`;
         }
       }
-      return trRow + legRow + sameRow + (k === ev.legs.length - 1 && l.walkAfter > 0 ? walkRow(l.walkAfter, true) : '');
+      return trRow + legRow + ridingRow + betterRow + sameRow + (k === ev.legs.length - 1 && l.walkAfter > 0 ? walkRow(l.walkAfter, true) : '');
     }).join('');
     const altHtml = (alts && alts.length) ? `<div class="rc-alts"><div class="rc-alts-h">也可乘</div>${alts.map((a, ai) => `<div class="rc-alt-row"><div class="rc-alt-legs">${a.ev.legs.map((l, kk) => { const w = Math.max(0, Math.round(l.wait / 60000)); return rtBadge(l.r, kk, ai) + '<span class="wt ' + (w < 5 ? 'y' : 'g') + '">' + w + '分</span>'; }).join('<span style="opacity:.4">→</span>')}</div><span class="rc-alt-t">${Math.max(1, Math.round(a.ev.totalSec / 60))} 分</span></div>`).join('')}</div>` : '';
     const note = tag ? `<span class="rc-note ${tagCls}">· ${esc(tag)}</span>` : '';
-    const meta = (first.next2Min != null ? `<span>下班 ${first.next2Min < 1 ? '即將' : first.next2Min + '分'}</span>` : '') + `<span class="rc-fare">${fareTxt(ev, plan)}</span>`;
+    const next2 = bLeg < 0 && first.next2Min != null ? `<span>下班 ${first.next2Min < 1 ? '即將' : first.next2Min + '分'}</span>` : '';
+    const meta = next2 + `<span class="rc-fare">${fareTxt(ev, plan)}</span>`;
     const hasAltFast = expired && current.some((c, ci) => ci !== idx && !c.expired);
-    const chaseHtml = chaseNote ? `<div class="rc-chase ${esc(chaseNote.type)}"><span>${esc(chaseNote.text)}</span>${hasAltFast ? '<button type="button" class="rc-switch-btn">切換最快方案</button>' : ''}</div>` : '';
-    const tipHtml = (idx === selectedIdx && !etaTipSeen && !expired) ? '<div class="rc-tip">提示：點路線號或地圖圓點，可即時查該站到站時間</div>' : '';
-    return `<div class="res${expired ? ' expired' : ''}" role="button" tabindex="0" data-idx="${idx}" aria-selected="${idx === selectedIdx}">
+    let chaseTxt = chaseNote ? chaseNote.text : '';
+    if (chaseNote && bLeg < 0) {
+      const liveM = Math.max(0, first.nextMin);
+      if (chaseNote.type === 'hurry') chaseTxt = '如已在站可趕及（' + (liveM < 1 ? '即將到達' : '剩 ' + liveM + ' 分') + '）';
+      else if (chaseNote.type === 'shifted') chaseTxt = '原定班次已過，已自動改計下班（' + (liveM < 1 ? '即將' : liveM + ' 分後') + '）';
+    }
+    const chaseHtml = (chaseNote && bLeg < 0) ? `<div class="rc-chase ${esc(chaseNote.type)}"><span>${esc(chaseTxt)}</span>${hasAltFast ? '<button type="button" class="rc-switch-btn">切換最快方案</button>' : ''}</div>` : '';
+    const tipHtml = (isSelCard && !etaTipSeen && !expired && bLeg < 0) ? '<div class="rc-tip">提示：點路線號或地圖圓點，可即時查該站到站時間</div>' : '';
+    return `<div class="res${expired ? ' expired' : ''}" role="button" tabindex="0" data-idx="${idx}" aria-selected="${isSelCard}">
       ${chaseHtml}
       <div class="rc-head">
         <div class="rc-left"><div class="rc-time"><b>${mins}</b><small>分鐘</small><span class="rc-arr">${hkTime(ev.tEnd)} 抵</span>${note}</div></div>
@@ -3754,7 +3796,7 @@ async function renderBetaDash() {
 
 function buildTripReport() {
   const out = [];
-  const ver = ($('.ver') && $('.ver').textContent) || 'v19.14';
+  const ver = ($('.ver') && $('.ver').textContent) || 'v19.15';
   out.push(`=== 追巴士 ${ver} 行程診斷 ===`);
   out.push(`時間：${new Date().toLocaleString('zh-HK')}｜畫面：${innerWidth}×${innerHeight} (@${(devicePixelRatio || 1).toFixed(1)}x)`);
   const oSrc = pts.o ? (pts.o.gps ? 'GPS' : (pts.o.label === '屋企' ? '屋企' : '手選')) : '未設';
@@ -3960,22 +4002,265 @@ function resetAutoRef() {
   autoRefLeft = AUTO_REF_SEC;
   syncAutoRefUi(false);
 }
+let chaseWatchId = null, lastChaseGpsAt = 0, boardState = null;
+function startChaseGps() {
+  if (chaseWatchId != null || !pts.o || !pts.o.gps || !navigator.geolocation) return;
+  try {
+    chaseWatchId = navigator.geolocation.watchPosition(p => {
+      const { latitude: lat, longitude: lng, accuracy } = p.coords;
+      if (!inHK(lat, lng)) return;
+      pts.o.lat = lat; pts.o.lng = lng;
+      lastChaseGpsAt = Date.now();
+      if (isFinite(accuracy)) lastGpsAcc = Math.round(accuracy);
+      if (boardState && boardState.item && searchState && searchState.net) {
+        const res = evalBoardedItem(boardState.item, Date.now());
+        if (res && !res.drop) { boardState.item.ev = res; renderResults(false); }
+        maybeCheckPreArrival(Date.now());
+      }
+    }, () => {}, { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 });
+  } catch (e) { /* 忽略 */ }
+}
+function stopChaseGps() {
+  if (chaseWatchId != null && navigator.geolocation) {
+    try { navigator.geolocation.clearWatch(chaseWatchId); } catch (e) {}
+  }
+  chaseWatchId = null;
+}
 function quickRefreshGps() {
   if (!pts.o || !pts.o.gps || !navigator.geolocation) return Promise.resolve(false);
+  if (lastChaseGpsAt && Date.now() - lastChaseGpsAt < 8000) return Promise.resolve(true);
   return new Promise(res => {
     let done = false;
     const finish = ok => { if (!done) { done = true; res(ok); } };
-    const to = setTimeout(() => finish(false), 2500);
+    const to = setTimeout(() => finish(false), 4000);
     navigator.geolocation.getCurrentPosition(p => {
       clearTimeout(to);
       const { latitude: lat, longitude: lng, accuracy } = p.coords;
       if (inHK(lat, lng)) {
         pts.o.lat = lat; pts.o.lng = lng;
+        lastChaseGpsAt = Date.now();
         if (isFinite(accuracy)) lastGpsAcc = Math.round(accuracy);
         finish(true);
       } else finish(false);
-    }, () => { clearTimeout(to); finish(false); }, { enableHighAccuracy: false, timeout: 2400, maximumAge: 10000 });
+    }, () => { clearTimeout(to); finish(false); }, { enableHighAccuracy: true, timeout: 3800, maximumAge: 5000 });
   });
+}
+function clearBoardState(restoreList) {
+  if (!boardState) return;
+  const st = boardState;
+  boardState = null;
+  if (restoreList && st.origCurrent && st.origCurrent.length) {
+    current = st.origCurrent.slice();
+    nDirect = st.origNDirect;
+    shownD = st.origShownD;
+    shownT = st.origShownT;
+    const ni = current.indexOf(st.item);
+    if (ni >= 0) selectedIdx = ni;
+  }
+}
+function estimateBoardedRemain(item, k, now) {
+  const nt = searchState && searchState.net;
+  const L = item.plan.legs[k], r = L.r;
+  const elapsedSec = boardState ? Math.max(0, (now - boardState.boardedAt) / 1000) : 0;
+  let remSec = boardState ? Math.max(30, boardState.estRemainSec - elapsedSec) : Math.max(60, ((r.cum && (r.cum[L.j] - r.cum[L.i])) || (L.j - L.i) * 90));
+  let dToTr = Infinity;
+  const trSt = nt ? nt.stops.get(r.stops[L.j]) : null;
+  if (pts.o && pts.o.gps && nt && trSt) {
+    dToTr = hav(pts.o.lat, pts.o.lng, trSt.lat, trSt.lng);
+    if (dToTr <= 120) {
+      remSec = 30;
+    } else {
+      let bestP = -1, bestD = Infinity;
+      for (let p = L.i; p <= L.j; p++) {
+        const sp = nt.stops.get(r.stops[p]);
+        if (!sp) continue;
+        const dd = hav(pts.o.lat, pts.o.lng, sp.lat, sp.lng);
+        if (dd < bestD) { bestD = dd; bestP = p; }
+      }
+      if (bestP > L.i && bestD <= 600) {
+        const cumRem = r.cum ? Math.max(0, (r.cum[L.j] || 0) - (r.cum[bestP] || 0)) : (L.j - bestP) * 90;
+        remSec = Math.max(30, cumRem || (L.j - bestP) * 90);
+      }
+    }
+  }
+  return { remSec, dToTr };
+}
+function evalBoardedItem(item, now) {
+  if (!boardState || boardState.item !== item || !searchState || !searchState.net) return null;
+  const nt = searchState.net, store = searchState.store || new Map(), stops = nt.stops;
+  const bLeg = boardState.legIdx;
+  const { remSec } = estimateBoardedRemain(item, bLeg, now);
+  const legs = [];
+  let t = now + remSec * 1000, est = false;
+  for (let n = 0; n <= bLeg; n++) {
+    const oldL = item.ev.legs[n], L = item.plan.legs[n];
+    legs.push({
+      ...oldL, r: L.r, i: L.i, j: L.j,
+      arrive: n === bLeg ? t : oldL.arrive,
+      wait: 0, nextMin: 0, boarded: true
+    });
+  }
+  if (bLeg + 1 < item.plan.legs.length) {
+    const curL = item.plan.legs[bLeg], nxL = item.plan.legs[bLeg + 1];
+    const a = stops.get(curL.r.stops[curL.j]), b = stops.get(nxL.r.stops[nxL.i]);
+    const trW = (a && b) ? realMin(a, b, hav(a.lat, a.lng, b.lat, b.lng), true) : 0;
+    legs[bLeg].walkAfter = trW;
+    t += trW * 60000;
+    for (let n = bLeg + 1; n < item.plan.legs.length; n++) {
+      const L = item.plan.legs[n], r = L.r;
+      const arr = etaAt(r, L.i, store);
+      if (!arr) return { drop: 'nodata', route: r.route };
+      const schedOnly = arr.length > 0 && arr[0].src === 'sched';
+      const prevWalk = legs[n - 1].walkAfter || 0;
+      const hubSame = prevWalk === 0 && !schedOnly && isHubStop(stops.get(r.stops[L.i]));
+      const buf = hubSame ? 60000 : TRANSFER_BUF_MS + (schedOnly ? 2 * 60000 : 0);
+      const pk = pickBus(arr, t + buf, true);
+      if (!pk) return { drop: 'nobus', route: r.route };
+      const ride = rideArrive(L, pk.pick.t, store);
+      const leg = mkLeg(r, L.i, L.j, pk.pick, pk.after, ride.t, pk.pick.t - t, now, ride.est, pk.synth);
+      if (leg.wait < TRANSFER_BUF_MS) leg.tight = true;
+      if (ride.est || pk.synth) est = true;
+      legs.push(leg);
+      t = ride.t;
+      if (n + 1 < item.plan.legs.length) {
+        const nx = item.plan.legs[n + 1];
+        const sa = stops.get(r.stops[L.j]), sb = stops.get(nx.r.stops[nx.i]);
+        if (!sa || !sb) return { drop: 'nodata', route: r.route };
+        leg.walkAfter = realMin(sa, sb, hav(sa.lat, sa.lng, sb.lat, sb.lng), true);
+        t += leg.walkAfter * 60000;
+      }
+    }
+  }
+  const lastL = item.plan.legs[item.plan.legs.length - 1], sd = stops.get(lastL.r.stops[lastL.j]);
+  const wD = pts.d && sd ? realMin(sd, pts.d, item.plan.dD, true) : walkTr(item.plan.dD);
+  legs[legs.length - 1].walkAfter = wD;
+  const tEnd = t + wD * 60000;
+  return { legs, walkO: 0, tEnd, est, totalSec: Math.max(60, (tEnd - now) / 1000), transfers: legs.length - 1, waitTotal: legs.reduce((a, l) => a + (l.wait || 0), 0) };
+}
+async function maybeCheckPreArrival(now) {
+  if (!boardState || boardState.preArrChecked || !searchState || !searchState.net || !searchState.dNear) return;
+  const item = boardState.item, bLeg = boardState.legIdx;
+  if (bLeg >= item.plan.legs.length - 1) return;
+  const { remSec, dToTr } = estimateBoardedRemain(item, bLeg, now);
+  if (remSec > 240 && dToTr > 1500) return;
+  boardState.preArrChecked = true;
+  const nt = searchState.net, store = searchState.store || (searchState.store = new Map());
+  const trStopId = item.plan.legs[bLeg].r.stops[item.plan.legs[bLeg].j];
+  const trSt = nt.stops.get(trStopId);
+  if (!trSt) return;
+  const usedRoutes = new Set(item.plan.legs.map(l => l.r.route));
+  const nearTr = nearStops(nt.stops, trSt.lat, trSt.lng, 120);
+  const cands = [], seenR = new Set();
+  for (const [sid, dist] of nearTr) {
+    const sx = nt.sidx.get(sid); if (sx === undefined) continue;
+    for (const [ri, pi] of (nt.routesAt[sx] || [])) {
+      if (nt.inactive && nt.inactive[ri]) continue;
+      const r2 = nt.routes[ri];
+      if (usedRoutes.has(r2.route) || seenR.has(r2.route)) continue;
+      let bestJ = -1, bestDD = Infinity;
+      for (let j = pi + 1; j < r2.stops.length; j++) {
+        const dd = searchState.dNear.get(r2.stops[j]);
+        if (dd !== undefined && dd < bestDD) { bestDD = dd; bestJ = j; }
+      }
+      if (bestJ < 0) continue;
+      seenR.add(r2.route);
+      cands.push({ ri, r: r2, i: pi, j: bestJ, walkM: dist, dD: bestDD });
+    }
+  }
+  const topCands = cands.slice(0, 10);
+  if (!topCands.length) return;
+  const ks = [...new Set(topCands.map(c => boardKey({ r: c.r, i: c.i })))];
+  await pool(ks, 6, k => fetchEta(k, store, true));
+  store.by = null; store.cby = null; store.mby = null; store.flow = null;
+  if (!boardState || boardState.item !== item || boardState.legIdx !== bLeg) return;
+  const arriveTr = now + remSec * 1000;
+  const better = [];
+  for (const c of topCands) {
+    const arr = etaAt(c.r, c.i, store);
+    if (!arr || !arr.length) continue;
+    const wTr = walkTr(c.walkM);
+    const tReady = arriveTr + wTr * 60000 + 60000;
+    const pk = pickBus(arr, tReady, false);
+    if (!pk) continue;
+    const ride = rideArrive({ r: c.r, i: c.i, j: c.j }, pk.pick.t, store);
+    const sd = nt.stops.get(c.r.stops[c.j]);
+    const wD = pts.d && sd ? realMin(sd, pts.d, c.dD, true) : walkTr(c.dD);
+    const tEnd = ride.t + wD * 60000;
+    const saveMin = Math.round((item.ev.tEnd - tEnd) / 60000);
+    if (saveMin >= 1) {
+      better.push({ route: c.r.route, ri: c.ri, i: c.i, waitMin: Math.max(0, Math.round((pk.pick.t - arriveTr) / 60000)), saveMin, tEnd });
+    }
+  }
+  better.sort((a, b) => a.tEnd - b.tEnd);
+  if (better.length) {
+    boardState.betterAlts = better.slice(0, 3);
+    renderResults(false);
+  }
+}
+function toggleBoardedLeg(idx, k) {
+  const item = current[idx];
+  if (!item || !searchState || !searchState.net) return;
+  const nt = searchState.net;
+  // 若再點同一程「已上 ✓」，撤銷已上狀態
+  if (boardState && boardState.item === item && boardState.legIdx === k) {
+    if (k === 0) {
+      clearBoardState(true);
+      renderResults(false);
+      toast('已取消「已上車」狀態');
+      refreshVisibleEtas(true);
+      return;
+    }
+    boardState.legIdx = k - 1;
+    boardState.preArrChecked = false;
+    boardState.betterAlts = [];
+    const evBack = evalBoardedItem(item, Date.now());
+    if (evBack && !evBack.drop) item.ev = evBack;
+    renderResults(false);
+    return;
+  }
+  const origCurrent = boardState ? boardState.origCurrent : current.slice();
+  const origNDirect = boardState ? boardState.origNDirect : nDirect;
+  const origShownD = boardState ? boardState.origShownD : shownD;
+  const origShownT = boardState ? boardState.origShownT : shownT;
+  const leg = item.ev.legs[k], planLeg = item.plan.legs[k];
+  const trStopId = planLeg.r.stops[planLeg.j];
+  const trSt = nt.stops.get(trStopId);
+  const baseDur = (leg && leg.arrive && leg.board && leg.board.t && leg.arrive > leg.board.t)
+    ? Math.round((leg.arrive - leg.board.t) / 1000)
+    : ((planLeg.r.cum ? (planLeg.r.cum[planLeg.j] - planLeg.r.cum[planLeg.i]) : 0) || (planLeg.j - planLeg.i) * 90);
+  boardState = {
+    item, legIdx: k, boardedAt: Date.now(), estRemainSec: Math.max(60, baseDur),
+    transferStopId: trStopId, transferStopName: trSt ? trSt.name : '',
+    origCurrent, origNDirect, origShownD, origShownT,
+    preArrChecked: false, betterAlts: []
+  };
+  item.chaseNote = null; item.expired = false;
+  // 若仲有下一程轉乘，篩走唔喺同一個轉乘站轉車嘅其他方案
+  if (k < item.plan.legs.length - 1 && trSt) {
+    const sameHub = x => {
+      if (x === item) return true;
+      if (!x.plan || x.plan.legs.length <= k + 1) return false;
+      const xl = x.plan.legs[k], xSid = xl.r.stops[xl.j];
+      if (xSid === trStopId) return true;
+      const xSt = nt.stops.get(xSid);
+      return !!(xSt && hav(trSt.lat, trSt.lng, xSt.lat, xSt.lng) <= 150);
+    };
+    const keepD = origCurrent.slice(0, origNDirect).filter(sameHub);
+    const keepT = origCurrent.slice(origNDirect).filter(sameHub);
+    current = keepD.concat(keepT);
+    nDirect = keepD.length;
+    shownD = keepD.length;
+    shownT = keepT.length;
+    selectedIdx = current.indexOf(item);
+  }
+  const evNew = evalBoardedItem(item, Date.now());
+  if (evNew && !evNew.drop) item.ev = evNew;
+  startChaseGps();
+  renderResults(false);
+  toast(k < item.plan.legs.length - 1
+    ? `已鎖定乘搭 ${planLeg.r.route}，正追蹤轉乘站班次`
+    : `已鎖定乘搭 ${planLeg.r.route}`);
+  refreshVisibleEtas(true);
 }
 async function refreshVisibleEtas(silent) {
   const isSilent = silent === true;
@@ -4004,6 +4289,12 @@ async function refreshVisibleEtas(silent) {
       const isDir = idx < nDirect;
       const isSel = x === prevSel;
       if (visSet.has(x)) {
+        if (boardState && boardState.item === x) {
+          const bev = evalBoardedItem(x, now);
+          if (bev && !bev.drop) { x.ev = bev; x.expired = false; x.chaseNote = null; }
+          (isDir ? aliveD : aliveT).push(x);
+          return;
+        }
         // 若起點用緊 GPS，按最新 GPS 更新目前方案上車站距離
         if (pts.o && pts.o.gps && x.plan && x.plan.legs && x.plan.legs[0]) {
           const s0 = nt.stops.get(x.plan.legs[0].r.stops[x.plan.legs[0].i]);
@@ -4073,6 +4364,7 @@ async function refreshVisibleEtas(silent) {
       if (ni < 0 && prevSelKey) ni = current.findIndex(x => planKey(x.plan) === prevSelKey);
       selectedIdx = ni >= 0 ? ni : prevSelIdx;
     }
+    if (boardState && boardState.item) maybeCheckPreArrival(now).catch(() => {});
     renderResults(false); saveSession();
     if (!isSilent) {
       toast(removedCnt > 0 ? ('已刷新（' + removedCnt + ' 個方案因班次已過而移除）') : ('已刷新實時到站（' + hkTime(now) + '）'));
@@ -4113,6 +4405,11 @@ setInterval(() => {
   const now = Date.now();
   let changed = false;
   const tickItem = it => {
+    if (boardState && boardState.item === it) {
+      const bev = evalBoardedItem(it, now);
+      if (bev && !bev.drop) { it.ev = bev; changed = true; }
+      return;
+    }
     const f = it && it.ev && it.ev.legs && it.ev.legs[0];
     if (!f || !f.board) return;
     const nm = Math.max(0, Math.round((f.board.t - now) / 60000));
@@ -4297,6 +4594,7 @@ $('#sum').onclick = () => {
     $('#routePanel').hidden = false; $('#settingsMask').hidden = false; rpShow(prev.ri);
     return;
   }
+  if (typeof clearBoardState === 'function') clearBoardState(false);
   selectedIdx = -1;
   routeLayer.clearLayers(); ghostLayer.clearLayers(); ghostData = []; activeGhostLeg = -1; stopDots = []; CometFX.clear();
   clearSession(); setView('home'); collapseHome();
@@ -4425,6 +4723,20 @@ $('#results').addEventListener('click', e => {
   const sr = e.target.closest('.rc-same-rt[data-sri]');
   if (sr && searchState) { const nt = searchState.net, r = nt.routes[+sr.dataset.sri]; if (r) { etaCtx = { r, i: +sr.dataset.si, nt }; $('#etaBox').hidden = false; loadEta(); } return; }
   const rt = e.target.closest('.rt[data-k]');
+  const bbtn = e.target.closest('.rc-board-btn');
+  if (bbtn) {
+    e.stopPropagation();
+    const c = bbtn.closest('.res');
+    if (c) toggleBoardedLeg(+c.dataset.idx, +bbtn.dataset.bk);
+    return;
+  }
+  const brt = e.target.closest('.rc-better-rt');
+  if (brt && searchState && searchState.net) {
+    e.stopPropagation();
+    const r = searchState.net.routes[+brt.dataset.sri];
+    if (r) { etaCtx = { r, i: +brt.dataset.si, nt: searchState.net }; $('#etaBox').hidden = false; loadEta(); }
+    return;
+  }
   const sw = e.target.closest('.rc-switch-btn');
   if (sw) {
     e.stopPropagation();
