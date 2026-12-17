@@ -587,7 +587,7 @@ body.home-exp #locate{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 196px)
 </div>
 <div id="envWarn" class="banner" hidden style="position:fixed;z-index:1300;left:12px;right:12px;top:70px"></div>
 <button type="button" class="fab" id="btnSet" aria-label="設定"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
-<div class="brand">追巴士<span class="ver">v19.18</span></div>
+<div class="brand">追巴士<span class="ver">v19.20</span></div>
 <button type="button" class="fab" id="locate" aria-label="回到目前位置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="7" stroke-opacity=".35"/></svg></button>
 
 <div id="homeBox" class="open">
@@ -3811,7 +3811,7 @@ async function upgradeWalkLines(idx, pendingWalks, item, nt, seq) {
     } catch (e) { /* 第 3 層兜底：維持淡色直線虛線 */ }
     if (!gotStreet) betaStats.walk.straight++;
   }
-  if (updatedPed && seq === drawSeq && selectedIdx === idx && searchState && searchState.store && item) {
+  if (updatedPed && seq === drawSeq && selectedIdx === idx && searchState && searchState.store && item && !(boardState && boardState.item === item)) {
     const rCtx = { now: searchState.now, store: searchState.store, stops: nt.stops, o: pts.o, d: pts.d };
     const L0 = item.plan.legs[0];
     const isKmbD = item.plan.legs.length === 1 && isWholeEta(L0.r) && searchState.store.has(boardKey(L0));
@@ -3935,7 +3935,7 @@ async function renderBetaDash() {
 
 function buildTripReport() {
   const out = [];
-  const ver = ($('.ver') && $('.ver').textContent) || 'v19.18';
+  const ver = ($('.ver') && $('.ver').textContent) || 'v19.20';
   out.push(`=== 追巴士 ${ver} 行程診斷 ===`);
   out.push(`時間：${new Date().toLocaleString('zh-HK')}｜畫面：${innerWidth}×${innerHeight} (@${(devicePixelRatio || 1).toFixed(1)}x)`);
   const oSrc = pts.o ? (pts.o.gps ? 'GPS' : (pts.o.label === '屋企' ? '屋企' : '手選')) : '未設';
@@ -4284,6 +4284,7 @@ function filterBoardedList(item, k) {
   selectedIdx = current.indexOf(item);
 }
 function clearBoardState(restoreList) {
+  if (typeof clearBoardBackup === 'function') clearBoardBackup();
   if (!boardState) return;
   const st = boardState;
   boardState = null;
@@ -4689,10 +4690,28 @@ setInterval(() => {
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     autoRefHiddenAt = Date.now();
-  } else if (autoRefHiddenAt && Date.now() - autoRefHiddenAt >= AUTO_REF_SEC * 1000) {
-    autoRefHiddenAt = 0;
+    saveSession();
+  } else {
+    if (!boardState && current && current.length) tryRestoreBoardBackup();
     const v = document.body.dataset.view;
-    if ((v === 'results' || v === 'detail') && current && current.length) refreshVisibleEtas(true);
+    if (boardState && boardState.item && (v === 'results' || v === 'detail' || v === 'map')) {
+      startChaseGps();
+      const bev = evalBoardedItem(boardState.item, Date.now());
+      if (bev && !bev.drop) { boardState.item.ev = bev; renderResults(false); }
+    }
+    if (autoRefHiddenAt && Date.now() - autoRefHiddenAt >= AUTO_REF_SEC * 1000) {
+      autoRefHiddenAt = 0;
+      if ((v === 'results' || v === 'detail') && current && current.length) refreshVisibleEtas(true);
+    }
+  }
+});
+window.addEventListener('pagehide', () => { saveSession(); });
+window.addEventListener('pageshow', e => {
+  if (e && e.persisted && !boardState && current && current.length) {
+    if (tryRestoreBoardBackup()) {
+      startChaseGps();
+      renderResults(false);
+    }
   }
 });
 setInterval(() => {
@@ -4747,36 +4766,108 @@ function unpackItem(raw, rMap) {
     alts: (raw.alts || []).map(a => unpackItem(a, rMap)).filter(Boolean)
   };
 }
-function clearSession() { try { localStorage.removeItem(SESS_KEY); } catch (e) { /* 忽略 */ } }
-function saveSession() {
-  if (!current || !current.length || !pts.o || !pts.d) return;
+const BOARD_KEY = 'chasebus_board_v1';
+const BOARD_TTL_MS = 90 * 60000;
+function buildBoardPayload() {
+  if (!boardState || !boardState.item || !boardState.item.plan) return null;
+  const lk = boardState.legIdx || 0;
+  const pl = boardState.item.plan.legs[lk];
+  return {
+    t: Date.now(),
+    itemKey: planKey(boardState.item.plan),
+    route: pl && pl.r ? pl.r.route : '',
+    legIdx: lk,
+    boardedAt: boardState.boardedAt,
+    estRemainSec: boardState.estRemainSec,
+    transferStopId: boardState.transferStopId || '',
+    transferStopName: boardState.transferStopName || '',
+    arrived: !!boardState.arrived
+  };
+}
+function saveBoardBackup() {
   try {
-    const bsSave = boardState && boardState.item ? {
-      itemKey: planKey(boardState.item.plan),
-      legIdx: boardState.legIdx,
-      boardedAt: boardState.boardedAt,
-      estRemainSec: boardState.estRemainSec,
-      transferStopId: boardState.transferStopId || '',
-      transferStopName: boardState.transferStopName || '',
-      arrived: !!boardState.arrived
-    } : null;
-    const data = {
-      t: Date.now(), now: searchState ? searchState.now : Date.now(),
-      o: { lat: pts.o.lat, lng: pts.o.lng, label: pts.o.label, gps: !!pts.o.gps },
-      d: { lat: pts.d.lat, lng: pts.d.lng, label: pts.d.label },
-      nDirect, shownD, shownT, selectedIdx, view: document.body.dataset.view,
-      items: current.slice(0, 20).map(packItem),
-      origItems: (boardState && boardState.origCurrent && boardState.origCurrent.length > current.length) ? boardState.origCurrent.slice(0, 20).map(packItem) : null,
-      origMeta: (boardState && boardState.origCurrent) ? { nDirect: boardState.origNDirect, shownD: boardState.origShownD, shownT: boardState.origShownT } : null,
-      board: bsSave
-    };
-    localStorage.setItem(SESS_KEY, JSON.stringify(data));
-  } catch (e) { /* 忽略儲存上限 */ }
+    const bp = buildBoardPayload();
+    if (bp) localStorage.setItem(BOARD_KEY, JSON.stringify(bp));
+    else localStorage.removeItem(BOARD_KEY);
+  } catch (e) { /* 忽略 */ }
+}
+function clearBoardBackup() { try { localStorage.removeItem(BOARD_KEY); } catch (e) { /* 忽略 */ } }
+function readBoardBackup() {
+  try {
+    const b = JSON.parse(localStorage.getItem(BOARD_KEY) || 'null');
+    if (b && b.t && Date.now() - b.t <= BOARD_TTL_MS) return b;
+  } catch (e) {}
+  return null;
+}
+function matchBoardIndex(bSrc) {
+  if (!bSrc || !current || !current.length) return -1;
+  if (bSrc.itemKey) {
+    const exact = current.findIndex(x => x.plan && planKey(x.plan) === bSrc.itemKey);
+    if (exact >= 0) return exact;
+  }
+  const lk = bSrc.legIdx || 0;
+  if (bSrc.route) {
+    if (selectedIdx >= 0 && current[selectedIdx] && current[selectedIdx].plan && current[selectedIdx].plan.legs[lk] && current[selectedIdx].plan.legs[lk].r.route === bSrc.route) return selectedIdx;
+    const byRoute = current.findIndex(x => x.plan && x.plan.legs[lk] && x.plan.legs[lk].r.route === bSrc.route);
+    if (byRoute >= 0) return byRoute;
+  }
+  return -1;
+}
+function tryRestoreBoardBackup() {
+  const bSrc = readBoardBackup();
+  if (!bSrc || !current || !current.length) return false;
+  const bi = matchBoardIndex(bSrc);
+  if (bi < 0) return false;
+  const now = Date.now();
+  selectedIdx = bi;
+  boardState = {
+    item: current[bi], legIdx: bSrc.legIdx || 0,
+    boardedAt: bSrc.boardedAt || now,
+    estRemainSec: bSrc.estRemainSec || 300,
+    transferStopId: bSrc.transferStopId || '',
+    transferStopName: bSrc.transferStopName || '',
+    origCurrent: current.slice(), origNDirect: nDirect, origShownD: shownD, origShownT: shownT,
+    preArrChecked: false, betterAlts: [], arrived: !!bSrc.arrived
+  };
+  const bev = evalBoardedItem(current[bi], now);
+  if (bev && !bev.drop) current[bi].ev = bev;
+  return true;
+}
+function clearSession() {
+  clearBoardBackup();
+  try { localStorage.removeItem(SESS_KEY); } catch (e) { /* 忽略 */ }
+}
+function saveSession() {
+  saveBoardBackup();
+  if (!current || !current.length || !pts.o || !pts.d) return;
+  const bsSave = buildBoardPayload();
+  const baseData = {
+    t: Date.now(), now: searchState ? searchState.now : Date.now(),
+    o: { lat: pts.o.lat, lng: pts.o.lng, label: pts.o.label, gps: !!pts.o.gps },
+    d: { lat: pts.d.lat, lng: pts.d.lng, label: pts.d.label },
+    nDirect, shownD, shownT, selectedIdx, view: document.body.dataset.view,
+    items: current.slice(0, 20).map(packItem),
+    origItems: (boardState && boardState.origCurrent && boardState.origCurrent.length > current.length) ? boardState.origCurrent.slice(0, 20).map(packItem) : null,
+    origMeta: (boardState && boardState.origCurrent) ? { nDirect: boardState.origNDirect, shownD: boardState.origShownD, shownT: boardState.origShownT } : null,
+    board: bsSave
+  };
+  try {
+    localStorage.setItem(SESS_KEY, JSON.stringify(baseData));
+  } catch (e) {
+    // 儲存空間緊張時，先放棄 origItems，確保 items 同 board 狀態唔會丟失
+    try {
+      baseData.origItems = null;
+      localStorage.setItem(SESS_KEY, JSON.stringify(baseData));
+    } catch (e2) { /* 忽略儲存上限 */ }
+  }
 }
 async function restoreSession() {
   let raw = null;
   try { raw = JSON.parse(localStorage.getItem(SESS_KEY) || 'null'); } catch (e) { return false; }
-  if (!raw || !raw.items || !raw.items.length || Date.now() - raw.t > 25 * 60000) return false;
+  const bBackup = readBoardBackup();
+  const bSrc = (raw && raw.board) ? raw.board : bBackup;
+  const maxAge = bSrc ? BOARD_TTL_MS : 25 * 60000;
+  if (!raw || !raw.items || !raw.items.length || Date.now() - raw.t > maxAge) return false;
   try {
     const nt = await loadDb();
     const rMap = new Map(nt.routes.map(r => [r.id, r]));
@@ -4793,28 +4884,32 @@ async function restoreSession() {
       if (f && f.board) f.nextMin = Math.max(0, Math.round((f.board.t - now) / 60000));
     }
     searchState = { now, net: nt, store: new Map(), oNear: nearStops(nt.stops, pts.o.lat, pts.o.lng, SPEED.rO), dNear: nearStops(nt.stops, pts.d.lat, pts.d.lng, SPEED.rD) };
-    if (raw.board && raw.board.itemKey) {
-      const bi = current.findIndex(x => planKey(x.plan) === raw.board.itemKey);
+    if (bSrc) {
+      const bi = matchBoardIndex(bSrc);
       if (bi >= 0) {
         selectedIdx = bi;
+        const matchKey = planKey(current[bi].plan);
         boardState = {
-          item: current[bi], legIdx: raw.board.legIdx || 0,
-          boardedAt: raw.board.boardedAt || now,
-          estRemainSec: raw.board.estRemainSec || 300,
-          transferStopId: raw.board.transferStopId || '',
-          transferStopName: raw.board.transferStopName || '',
-          origCurrent: (raw.origItems && raw.origItems.length) ? (() => { let hit = false; return raw.origItems.map(x => unpackItem(x, rMap)).filter(Boolean).map(x => { if (!hit && planKey(x.plan) === raw.board.itemKey) { hit = true; return current[bi]; } return x; }); })() : current.slice(),
+          item: current[bi], legIdx: bSrc.legIdx || 0,
+          boardedAt: bSrc.boardedAt || now,
+          estRemainSec: bSrc.estRemainSec || 300,
+          transferStopId: bSrc.transferStopId || '',
+          transferStopName: bSrc.transferStopName || '',
+          origCurrent: (raw.origItems && raw.origItems.length) ? (() => { let hit = false; return raw.origItems.map(x => unpackItem(x, rMap)).filter(Boolean).map(x => { if (!hit && planKey(x.plan) === matchKey) { hit = true; return current[bi]; } return x; }); })() : current.slice(),
           origNDirect: raw.origMeta ? raw.origMeta.nDirect : nDirect,
           origShownD: raw.origMeta ? raw.origMeta.shownD : shownD,
           origShownT: raw.origMeta ? raw.origMeta.shownT : shownT,
-          preArrChecked: false, betterAlts: [], arrived: !!raw.board.arrived
+          preArrChecked: false, betterAlts: [], arrived: !!bSrc.arrived
         };
         const bev = evalBoardedItem(current[bi], now);
         if (bev && !bev.drop) current[bi].ev = bev;
+        current.forEach(x => { if (x !== current[bi] && isBoardedSibling(x)) { const b = evalBoardedItem(x, now, true); if (b && !b.drop) x.ev = b; } });
+        startChaseGps();
       }
     }
     renderResults(false);
     resetAutoRef();
+    syncAutoRefUi(false);
     if (selectedIdx >= 0 && (raw.view === 'detail' || raw.view === 'map')) selectResult(selectedIdx);
     else setView('results');
     return true;
