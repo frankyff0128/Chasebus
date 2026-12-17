@@ -406,6 +406,8 @@ body.typing #locate,body.typing .brand,body.typing #btnSet{opacity:0;pointer-eve
 .eta-cmp .cmp-sub{font-size:11.5px;color:var(--muted);margin-top:2px}
 .eta-cmp .cmp-fast{color:#27d3b0;font-weight:700}
 .eta-cmp .cmp-slow{color:#f59e0b;font-weight:700}
+#envWarn{background:rgba(20,23,30,.92);color:#fde68a;border:1px solid rgba(251,191,36,.48);box-shadow:0 6px 20px rgba(0,0,0,.35);backdrop-filter:blur(8px);font-size:12.5px;line-height:1.45}
+#envWarn .ew-retry{margin-left:8px;padding:2px 9px;border-radius:999px;border:1px solid rgba(251,191,36,.6);background:rgba(251,191,36,.16);color:#fef3c7;font-size:11.5px;font-weight:700;cursor:pointer}
 #sheetHead{position:relative}
 #autoRefCd{position:absolute;right:14px;bottom:6px;background:none;border:0;color:var(--muted);font-size:11px;font-weight:500;padding:2px 0;cursor:pointer;font-variant-numeric:tabular-nums;line-height:1.4}
 #autoRefCd:active{transform:scale(.94)}
@@ -585,7 +587,7 @@ body.home-exp #locate{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 196px)
 </div>
 <div id="envWarn" class="banner" hidden style="position:fixed;z-index:1300;left:12px;right:12px;top:70px"></div>
 <button type="button" class="fab" id="btnSet" aria-label="設定"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
-<div class="brand">追巴士<span class="ver">v19.17</span></div>
+<div class="brand">追巴士<span class="ver">v19.18</span></div>
 <button type="button" class="fab" id="locate" aria-label="回到目前位置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="7" stroke-opacity=".35"/></svg></button>
 
 <div id="homeBox" class="open">
@@ -1814,19 +1816,46 @@ function loadDb(force) {
 const HK_BOUNDS = L.latLngBounds([22.13, 113.80], [22.58, 114.45]);
 const MAP_MAX_BOUNDS = L.latLngBounds([21.65, 113.45], [22.85, 114.80]);
 const map = L.map('map', { zoomControl: false, minZoom: 10, maxZoom: 20, maxBounds: MAP_MAX_BOUNDS, maxBoundsViscosity: 0.85, attributionControl: false }).fitBounds(HK_BOUNDS);
-/* 地圖：地政總署 Map API（底圖 + 中文地名標籤，不用航攝圖）。網址集中放在這裡，日後要改只改這兩行 */
-const TILE_BASE = 'https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/basemap/wgs84/{z}/{x}/{y}.png';
-const TILE_LABEL = 'https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/label/hk/tc/wgs84/{z}/{x}/{y}.png';
+/* 地圖：地政總署官方新網域 Map API（hkmapservice.gov.hk，路徑區分大小寫 WGS84）＋ 舊網域自動備援 */
+const TILE_BASE = 'https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/basemap/WGS84/{z}/{x}/{y}.png';
+const TILE_LABEL = 'https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/label/hk/tc/WGS84/{z}/{x}/{y}.png';
+const TILE_BASE_ALT = 'https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/basemap/wgs84/{z}/{x}/{y}.png';
+const TILE_LABEL_ALT = 'https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/label/hk/tc/wgs84/{z}/{x}/{y}.png';
 const baseLayer = L.tileLayer(TILE_BASE, { minZoom: 10, maxZoom: 20, bounds: HK_BOUNDS.pad(0.1), zIndex: 1 }).addTo(map);
-L.tileLayer(TILE_LABEL, { minZoom: 10, maxZoom: 20, bounds: HK_BOUNDS.pad(0.1), zIndex: 2 }).addTo(map);
-{ // 如果底圖一張都載入不了，在頁面頂部提示（不影響搜索巴士）
-  let ok = 0, bad = 0;
-  baseLayer.on('tileload', () => { ok++; });
+const labelLayer = L.tileLayer(TILE_LABEL, { minZoom: 10, maxZoom: 20, bounds: HK_BOUNDS.pad(0.1), zIndex: 2 }).addTo(map);
+{ // 主網域連唔上自動切換備援網域；兩邊都失敗先顯示高對比提示＋重試掣，底圖恢復自動收起
+  let ok = 0, bad = 0, switched = false, mapWarnShown = false;
+  const retryTiles = () => {
+    ok = 0; bad = 0; switched = false;
+    const w = $('#envWarn');
+    if (w && mapWarnShown) { w.hidden = true; mapWarnShown = false; }
+    baseLayer.setUrl(TILE_BASE);
+    labelLayer.setUrl(TILE_LABEL);
+  };
+  baseLayer.on('tileload', () => {
+    ok++;
+    if (mapWarnShown) {
+      const w = $('#envWarn');
+      if (w) { w.hidden = true; mapWarnShown = false; }
+    }
+  });
   baseLayer.on('tileerror', () => {
     bad++;
-    if (!ok && bad === 4) {
-      const w = $('#envWarn'), t = '地圖底圖載入失敗（地政總署地圖服務連不上），搜索巴士不受影響。可到「資料測試」頁檢查。';
-      w.textContent = w.hidden ? t : w.textContent + ' ' + t; w.hidden = false;
+    if (!ok && !switched && bad === 3) {
+      switched = true; bad = 0;
+      baseLayer.setUrl(TILE_BASE_ALT);
+      labelLayer.setUrl(TILE_LABEL_ALT);
+      return;
+    }
+    if (!ok && switched && bad === 4) {
+      const w = $('#envWarn');
+      if (w) {
+        w.innerHTML = '<span>地圖底圖載入失敗（地政總署地圖服務暫時連不上），搜索巴士不受影響。</span><button type="button" class="ew-retry" id="ewRetry">重試載入</button>';
+        w.hidden = false;
+        mapWarnShown = true;
+        const rb = $('#ewRetry');
+        if (rb) rb.onclick = retryTiles;
+      }
     }
   });
 }
@@ -3906,7 +3935,7 @@ async function renderBetaDash() {
 
 function buildTripReport() {
   const out = [];
-  const ver = ($('.ver') && $('.ver').textContent) || 'v19.17';
+  const ver = ($('.ver') && $('.ver').textContent) || 'v19.18';
   out.push(`=== 追巴士 ${ver} 行程診斷 ===`);
   out.push(`時間：${new Date().toLocaleString('zh-HK')}｜畫面：${innerWidth}×${innerHeight} (@${(devicePixelRatio || 1).toFixed(1)}x)`);
   const oSrc = pts.o ? (pts.o.gps ? 'GPS' : (pts.o.label === '屋企' ? '屋企' : '手選')) : '未設';
@@ -3978,7 +4007,14 @@ const coreProbes = [
     const j = await res.json(); return `${(j.busStop || []).length} 站`;
   }],
   ['地政總署行人路線 PedRoute', async () => { const j = await getJSON(PED + 'retrieveTravelModes?f=json', 10000, 1); return `${(j.supportedTravelModes || []).length} 模式`; }],
-  ['運輸署官方路線 CSDI', async () => { const j = await getJSON(BUS_WFS + BUS_Q + '&count=1', 12000, 1); return `${(j.features || []).length} 筆`; }]
+  ['運輸署官方路線 CSDI', async () => { const j = await getJSON(BUS_WFS + BUS_Q + '&count=1', 12000, 1); return `${(j.features || []).length} 筆`; }],
+  ['地政總署地圖底圖', () => new Promise((res, rej) => {
+    const img = new Image();
+    const to = setTimeout(() => { img.src = ''; rej(new Error('底圖逾時')); }, 8000);
+    img.onload = () => { clearTimeout(to); res('正常'); };
+    img.onerror = () => { clearTimeout(to); rej(new Error('hkmapservice 載入失敗')); };
+    img.src = 'https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/basemap/WGS84/11/1673/894.png?t=' + Date.now();
+  })]
 ];
 
 async function runDiag() {
