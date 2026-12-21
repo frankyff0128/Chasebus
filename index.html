@@ -581,6 +581,19 @@ body.home-exp #locate{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 196px)
 .rc-leg.done{opacity:.52}
 .rc-cnt.rem{color:#3fc2aa;font-weight:700}
 .rc-cnt.rem.done{color:#7fd69a}
+/* v19.23 塞車路段交通快拍 CCTV 標記與預覽彈窗 */
+.cctv-pin{width:26px;height:26px;border-radius:13px;background:rgba(15,24,36,.92);color:#fff;border:2px solid #ef4444;box-shadow:0 2px 8px rgba(0,0,0,.55),0 0 0 3px rgba(239,68,68,.26);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .12s}
+.cctv-pin.slow{border-color:#f59e0b;box-shadow:0 2px 8px rgba(0,0,0,.55),0 0 0 3px rgba(245,158,11,.24)}
+.cctv-pin:active{transform:scale(.92)}
+.cctv-pin svg{width:14px;height:14px;display:block}
+#cctvBox{position:fixed;z-index:4050;left:12px;right:12px;top:16%;margin:0 auto;max-width:440px;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:16px;padding:12px;box-shadow:0 8px 28px rgba(0,0,0,.6);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2)}
+.cctv-wrap{position:relative;margin-top:8px;border-radius:10px;overflow:hidden;background:#090f17;min-height:180px;display:flex;align-items:center;justify-content:center}
+.cctv-wrap img{width:100%;height:auto;max-height:46vh;object-fit:contain;display:block}
+.cctv-st{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--muted);padding:12px;text-align:center}
+.cctv-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:7px;font-size:12px;color:var(--muted)}
+.cctv-spd{display:inline-block;padding:1px 7px;border-radius:8px;font-weight:700;font-size:11.5px;margin-left:6px;vertical-align:middle}
+.cctv-spd.jam{background:rgba(239,68,68,.2);color:#ff8a80;border:1px solid rgba(239,68,68,.4)}
+.cctv-spd.slow{background:rgba(245,158,11,.2);color:#f0b254;border:1px solid rgba(245,158,11,.4)}
 </style>
 </head>
 <body data-view="home">
@@ -591,7 +604,7 @@ body.home-exp #locate{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 196px)
 </div>
 <div id="envWarn" class="banner" hidden style="position:fixed;z-index:1300;left:12px;right:12px;top:70px"></div>
 <button type="button" class="fab" id="btnSet" aria-label="設定"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
-<div class="brand">追巴士<span class="ver">v19.22</span></div>
+<div class="brand">追巴士<span class="ver">v19.23</span></div>
 <button type="button" class="fab" id="locate" aria-label="回到目前位置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="7" stroke-opacity=".35"/></svg></button>
 
 <div id="homeBox" class="open">
@@ -665,6 +678,7 @@ body.home-exp #locate{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 196px)
 </aside>
 
 <div id="etaBox" hidden><div class="sumrow"><b id="etaTitle" style="flex:1"></b><button type="button" class="b" id="etaRef" aria-label="刷新">↻</button><button type="button" class="b" id="etaClose" aria-label="關閉">✕</button></div><div id="etaCmp" class="eta-cmp" hidden></div><div id="etaBody"></div><div id="etaAct" style="margin-top:8px" hidden></div></div>
+<div id="cctvBox" hidden><div class="sumrow"><b id="cctvTitle" style="flex:1;font-size:14px;line-height:1.35"></b><button type="button" class="b" id="cctvRef" aria-label="刷新快拍">↻</button><button type="button" class="b" id="cctvClose" aria-label="關閉">✕</button></div><div class="cctv-wrap"><img id="cctvImg" alt="交通快拍" hidden><div id="cctvSt" class="cctv-st">載入快拍中…</div></div><div class="cctv-meta"><span id="cctvSub"></span><span id="cctvTime"></span></div></div>
 <div id="homeModal" hidden>
   <div class="sumrow"><b style="flex:1;font-size:15px">設定「屋企」地點</b><button type="button" class="b" id="hmClose" aria-label="關閉">✕</button></div>
   <div class="hrow" style="margin-top:10px"><input id="hmQ" type="text" autocomplete="off" enterkeyhint="search" placeholder="輸入屋苑、大廈或巴士站名"><button type="button" class="b" id="hmGo">搵</button></div>
@@ -3291,6 +3305,182 @@ async function loadSpeeds() {
   for (const e of d.getElementsByTagName('segment')) { const id = tx(e, 'segment_id'), v = parseFloat(tx(e, 'speed')); if (id && tx(e, 'valid') === 'Y' && v >= 0) m.set(id, v); }
   speedMap = m; speedAt = Date.now(); return m;
 }
+/* ---------- 運輸署交通快拍 CCTV（僅於塞車／緩慢路段按需載入並顯示） ---------- */
+const CCTV_XML_URL = 'https://static.data.gov.hk/td/traffic-snapshot-images/code/Traffic_Camera_Locations_Tc.xml';
+const CCTV_IMG_BASE = 'https://tdcctv.data.one.gov.hk/';
+let cctvCache = null, cctvPromise = null, cctvCtx = null;
+function hk80ToWgs84(N, E) {
+  const a = 6378388, f = 1 / 297, e2 = 2 * f - f * f, m0 = 1;
+  const N0 = 819069.80, E0 = 836694.05, lat0 = 22.312133333 * Math.PI / 180, lng0 = 114.178555556 * Math.PI / 180;
+  const A0 = 1 - e2 / 4 - 3 * e2 * e2 / 64, A2 = 3 / 8 * (e2 + e2 * e2 / 4), A4 = 15 / 256 * e2 * e2;
+  const M0 = a * (A0 * lat0 - A2 * Math.sin(2 * lat0) + A4 * Math.sin(4 * lat0));
+  const dN = N - N0, dE = E - E0, M = (M0 + dN) / m0;
+  let phi = M / (a * A0);
+  for (let i = 0; i < 4; i++) {
+    const fM = a * (A0 * phi - A2 * Math.sin(2 * phi) + A4 * Math.sin(4 * phi)) - M;
+    const dM = a * (A0 - 2 * A2 * Math.cos(2 * phi) + 4 * A4 * Math.cos(4 * phi));
+    phi -= fM / dM;
+  }
+  const s = Math.sin(phi), c = Math.cos(phi), t = Math.tan(phi);
+  const nu = a / Math.sqrt(1 - e2 * s * s), rho = a * (1 - e2) / Math.pow(1 - e2 * s * s, 1.5), psi = nu / rho;
+  const x = dE / (m0 * nu);
+  const latHk = (phi - (t / (m0 * rho)) * (dE * x / 2) + (t / (m0 * rho)) * (dE * Math.pow(x, 3) / 24) * (-4 * psi * psi + 9 * psi * (1 - t * t) + 12 * t * t)) * 180 / Math.PI;
+  const lngHk = (lng0 + (x / c) - (Math.pow(x, 3) / (6 * c)) * (psi + 2 * t * t)) * 180 / Math.PI;
+  return { lat: latHk - 0.001528, lng: lngHk + 0.002444 };
+}
+function parseCctvXml(xmlText) {
+  const doc = new DOMParser().parseFromString(xmlText, 'text/xml');
+  const out = [];
+  const getTag = (el, names) => {
+    for (const n of names) {
+      const x = el.getElementsByTagName(n)[0];
+      if (x && x.textContent) return x.textContent.trim();
+    }
+    return '';
+  };
+  for (const el of doc.getElementsByTagName('image')) {
+    const key = getTag(el, ['key', 'Key', 'KEY']);
+    if (!key) continue;
+    let lat = parseFloat(getTag(el, ['latitude', 'Latitude', 'lat']));
+    let lng = parseFloat(getTag(el, ['longitude', 'Longitude', 'lng']));
+    if (!isFinite(lat) || !isFinite(lng) || !inHK(lat, lng)) {
+      const east = parseFloat(getTag(el, ['easting', 'Easting']));
+      const north = parseFloat(getTag(el, ['northing', 'Northing']));
+      if (isFinite(east) && isFinite(north)) {
+        const w = hk80ToWgs84(north, east);
+        lat = w.lat; lng = w.lng;
+      }
+    }
+    if (!isFinite(lat) || !isFinite(lng) || !inHK(lat, lng)) continue;
+    const rawUrl = getTag(el, ['url', 'URL']);
+    const url = rawUrl ? rawUrl.replace(/^http:\/\//i, 'https://') : (CCTV_IMG_BASE + encodeURIComponent(key) + '.JPG');
+    out.push({
+      key,
+      lat,
+      lng,
+      desc: getTag(el, ['description', 'Description']) || key,
+      dist: getTag(el, ['district', 'District']),
+      reg: getTag(el, ['region', 'Region']),
+      url
+    });
+  }
+  return out;
+}
+async function loadCctvList() {
+  if (cctvCache) return cctvCache;
+  if (cctvPromise) return cctvPromise;
+  cctvPromise = (async () => {
+    try {
+      const c = await idbGet('cctv_tc_v1');
+      if (c && Array.isArray(c.list) && c.list.length && Date.now() - c.t < 7 * 864e5) {
+        cctvCache = c.list;
+        return cctvCache;
+      }
+    } catch (e) { /* 忽略快取讀取失敗 */ }
+    const xml = await getText(CCTV_XML_URL, 15000);
+    const list = parseCctvXml(xml);
+    if (list.length) {
+      cctvCache = list;
+      try { await idbSet('cctv_tc_v1', { t: Date.now(), list }); } catch (e) { /* 忽略 */ }
+    }
+    return list;
+  })();
+  cctvPromise.catch(() => { cctvPromise = null; });
+  return cctvPromise;
+}
+function closeCctvBox() {
+  const b = $('#cctvBox');
+  if (b) b.hidden = true;
+}
+function openCctvBox(cam, lv, vKmh) {
+  const etaB = $('#etaBox'); if (etaB) etaB.hidden = true;
+  cctvCtx = { cam, lv, vKmh };
+  const box = $('#cctvBox'), img = $('#cctvImg'), st = $('#cctvSt');
+  if (!box || !img || !st) return;
+  const spdBadge = isFinite(vKmh)
+    ? `<span class="cctv-spd ${lv === 'jam' ? 'jam' : 'slow'}">${lv === 'jam' ? '擠塞' : '緩慢'} ${Math.round(vKmh)} km/h</span>`
+    : '';
+  $('#cctvTitle').innerHTML = esc(cam.desc) + spdBadge;
+  $('#cctvSub').textContent = (cam.dist ? cam.dist + ' · ' : '') + '運輸署快拍（約每 2 分鐘更新）';
+  box.hidden = false;
+  refreshCctvImg();
+}
+function refreshCctvImg() {
+  if (!cctvCtx) return;
+  const img = $('#cctvImg'), st = $('#cctvSt'), tm = $('#cctvTime');
+  if (!img || !st) return;
+  const { cam } = cctvCtx;
+  const baseUrl = cam.url || (CCTV_IMG_BASE + encodeURIComponent(cam.key) + '.JPG');
+  const sep = baseUrl.indexOf('?') >= 0 ? '&' : '?';
+  const reqUrl = baseUrl + sep + 't=' + Date.now();
+  img.hidden = true;
+  st.hidden = false;
+  st.textContent = '載入快拍中…';
+  img.onload = () => {
+    img.hidden = false;
+    st.hidden = true;
+    if (tm) tm.textContent = new Date().toLocaleTimeString('zh-HK');
+  };
+  img.onerror = () => {
+    img.hidden = true;
+    st.hidden = false;
+    st.textContent = '暫時無法載入快拍圖片，請按右上刷新重試';
+  };
+  img.src = reqUrl;
+}
+async function attachJamCctvMarkers(jamSegs, idx, seq) {
+  if (!jamSegs || !jamSegs.length) return;
+  try {
+    const cams = await loadCctvList();
+    if (seq !== drawSeq || selectedIdx !== idx || !cams || !cams.length) return;
+    // 只配對距離塞車／緩慢路段 <= 250m 的交通快拍鏡頭
+    let minLat = Infinity, maxLat = -Infinity, minLng = Infinity, maxLng = -Infinity;
+    for (const sg of jamSegs) {
+      if (sg.a[0] < minLat) minLat = sg.a[0]; if (sg.a[0] > maxLat) maxLat = sg.a[0];
+      if (sg.b[0] < minLat) minLat = sg.b[0]; if (sg.b[0] > maxLat) maxLat = sg.b[0];
+      if (sg.a[1] < minLng) minLng = sg.a[1]; if (sg.a[1] > maxLng) maxLng = sg.a[1];
+      if (sg.b[1] < minLng) minLng = sg.b[1]; if (sg.b[1] > maxLng) maxLng = sg.b[1];
+    }
+    const padDeg = 0.003; // ~330m 快速邊界框預篩
+    const hits = [];
+    for (const cam of cams) {
+      if (cam.lat < minLat - padDeg || cam.lat > maxLat + padDeg || cam.lng < minLng - padDeg || cam.lng > maxLng + padDeg) continue;
+      let bestDist = Infinity, bestLv = 'slow', bestV = Infinity;
+      for (const sg of jamSegs) {
+        const d = projectToSegMeters(cam.lat, cam.lng, { lat: sg.a[0], lng: sg.a[1] }, { lat: sg.b[0], lng: sg.b[1] }).dist;
+        if (d <= 250 && (d < bestDist || (sg.lv === 'jam' && bestLv !== 'jam' && d <= 250))) {
+          if (sg.lv === 'jam' && bestLv !== 'jam') { bestDist = d; bestLv = 'jam'; bestV = sg.v; }
+          else if (sg.lv === bestLv && d < bestDist) { bestDist = d; bestV = sg.v; }
+          else if (bestDist === Infinity) { bestDist = d; bestLv = sg.lv; bestV = sg.v; }
+        }
+      }
+      if (bestDist <= 250) hits.push({ cam, dist: bestDist, lv: bestLv, v: bestV });
+    }
+    if (!hits.length) return;
+    hits.sort((a, b) => (a.lv === 'jam' ? 0 : 1) - (b.lv === 'jam' ? 0 : 1) || a.dist - b.dist);
+    const picked = [];
+    for (const h of hits) {
+      if (picked.some(p => hav(p.cam.lat, p.cam.lng, h.cam.lat, h.cam.lng) < 180)) continue;
+      picked.push(h);
+      if (picked.length >= 6) break;
+    }
+    const camSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>';
+    for (const { cam, lv, v } of picked) {
+      const m = L.marker([cam.lat, cam.lng], {
+        icon: L.divIcon({
+          className: '',
+          iconSize: [26, 26],
+          iconAnchor: [13, 13],
+          html: `<div class="cctv-pin${lv === 'jam' ? '' : ' slow'}" title="${esc(cam.desc)}">${camSvg}</div>`
+        }),
+        zIndexOffset: 750
+      }).addTo(routeLayer);
+      m._cctv = { cam, lv, v };
+      m.bindTooltip(esc('快拍 · ' + cam.desc + (isFinite(v) ? ` (${Math.round(v)} km/h)` : '')), { direction: 'top', offset: [0, -10] });
+      m.on('click', ev => { L.DomEvent.stopPropagation(ev); openCctvBox(cam, lv, v); });
+    }
+  } catch (e) { /* CCTV 載入失敗不影響路線顯示 */ }
+}
 /* 查看方案時：把直線換成沿道路的路線，並把途經的緩慢、擠塞路段用流動光線標出 */
 /* ---------- 官方巴士路線形狀（運輸署，空間數據共享平台 FB_ROUTE_LINE）----------
    做法：先下載一次「路線對照」（路線號＋方向 → 形狀編號，約 400 KB，存在手機），
@@ -3610,7 +3800,7 @@ async function drawRoad(idx, legs, nt, legLines, seq) {
       }
     }
     // 實時交通：塞車路段改為漸進高亮發光帶（緊貼 11.5px 微呼吸邊光＋高飽和琥珀／鮮紅主線＋中心 2.2px 亮芯），遠睇都極突出
-    const jamLabels = [];
+    const jamLabels = [], jamSegs = [];
     const rampCols = ['#1a1e26', '#92600e', '#f59e0b', '#fbbf24', '#ff5a1f', '#ff2d20'];
     const coreCols = ['', '', '', '#fef08a', '#fed7aa', '#fee2e2'];
     if (speeds) for (const { res, k } of results) {
@@ -3620,6 +3810,7 @@ async function drawRoad(idx, legs, nt, legLines, seq) {
       const rawSev = segs.map(sg => {
         const v = sg.rid == null ? undefined : speeds.get(String(sg.rid));
         const lv = v === undefined ? null : jamLevel(sg.rid, v);
+        if (lv === 'jam' || lv === 'slow') jamSegs.push({ a: sg.a, b: sg.b, lv, v, rid: sg.rid });
         return lv === 'jam' ? 1 : lv === 'slow' ? 0.55 : 0;
       });
       const smSev = rawSev.map((s, i) => 0.25 * (rawSev[i - 1] || 0) + 0.5 * s + 0.25 * (rawSev[i + 1] || 0));
@@ -3656,6 +3847,7 @@ async function drawRoad(idx, legs, nt, legLines, seq) {
       flushLbl();
     }
     jamLabels.sort((a, b) => a.v - b.v).slice(0, 4).forEach(lb => L.marker(lb.at, { icon: L.divIcon({ className: '', iconSize: [0, 0], html: `<div class="jamtag ${lb.c === '#ef4444' ? 'r' : 'y'}">${esc(lb.name || '')} ${lb.c === '#ef4444' ? '擠塞' : '緩慢'} ${Math.round(lb.v)} km/h</div>` }), interactive: false, keyboard: false }).addTo(routeLayer));
+    if (jamSegs.length) attachJamCctvMarkers(jamSegs, idx, seq);
     CometFX.setPath(results.filter(x => x.res && x.res.ok).map(x => x.res.coords));
     stopDots.forEach(d => d.bringToFront());   // 巴士站圓點保持在最上面
   } catch (e) { /* 失敗就保留直線 */ }
@@ -3719,6 +3911,7 @@ async function selectResult(idx) {
   renderResults(false);
   setView('detail');
   const sel = document.querySelector('.res[aria-selected="true"]'); if (sel) sel.scrollIntoView({ block: 'nearest' });
+  closeCctvBox();
   previewRouteState = null; ghostLayer.clearLayers(); ghostData = []; activeGhostLeg = -1;
   routeLayer.clearLayers(); stopDots = []; CometFX.clear();
   const stopsOf = l => [nt.stops.get(l.r.stops[l.i]), nt.stops.get(l.r.stops[l.j])];
@@ -3886,6 +4079,7 @@ async function loadEta() {
   const ek = r.id + '|' + i + '|' + (cmpInfo ? cmpInfo.itemIdx + ':' + cmpInfo.legIdx : 'std');
   if (ek === etaLastKey && Date.now() - etaLast < 4000) { toast('請稍等幾秒再刷新，避免查詢太頻密'); return; }
   etaLast = Date.now(); etaLastKey = ek;
+  closeCctvBox();
   markEtaTipSeen();
   const seq = ++etaSeq;
   const cmpEl = $('#etaCmp');
@@ -3989,7 +4183,7 @@ async function renderBetaDash() {
 
 function buildTripReport() {
   const out = [];
-  const ver = ($('.ver') && $('.ver').textContent) || 'v19.22';
+  const ver = ($('.ver') && $('.ver').textContent) || 'v19.23';
   out.push(`=== 追巴士 ${ver} 行程診斷 ===`);
   out.push(`時間：${new Date().toLocaleString('zh-HK')}｜畫面：${innerWidth}×${innerHeight} (@${(devicePixelRatio || 1).toFixed(1)}x)`);
   const oSrc = pts.o ? (pts.o.gps ? 'GPS' : (pts.o.label === '屋企' ? '屋企' : '手選')) : '未設';
@@ -4068,7 +4262,8 @@ const coreProbes = [
     img.onload = () => { clearTimeout(to); res('正常'); };
     img.onerror = () => { clearTimeout(to); rej(new Error('hkmapservice 載入失敗')); };
     img.src = 'https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/basemap/WGS84/11/1673/894.png?t=' + Date.now();
-  })]
+  })],
+  ['運輸署交通快拍 CCTV', async () => { const list = await loadCctvList(); return `${list.length} 個鏡頭`; }]
 ];
 
 async function runDiag() {
@@ -4115,11 +4310,11 @@ $('#clrCacheBtn').onclick = async () => {
       const tx = db.transaction('kv', 'readwrite'), st = tx.objectStore('kv');
       const req = st.getAllKeys();
       req.onsuccess = () => {
-        for (const k of (req.result || [])) if (/^(rl_idx|fare_sec|fares|ped1|rg\d?:)/.test(String(k))) st.delete(k);
+        for (const k of (req.result || [])) if (/^(rl_idx|fare_sec|fares|ped1|rg\d?:|cctv_)/.test(String(k))) st.delete(k);
       };
       tx.oncomplete = res; tx.onerror = rej;
     });
-    pedCache.clear(); pedPath.clear(); routeGeoMem.clear(); roadCache.clear(); rlPromise = null; secPromise = null; secMap = null;
+    pedCache.clear(); pedPath.clear(); routeGeoMem.clear(); roadCache.clear(); rlPromise = null; secPromise = null; secMap = null; cctvCache = null; cctvPromise = null;
     toast('已清除路線與步行快取（已保留屋企及最近地點）');
     renderBetaDash();
   } catch (e) { toast('清除快取失敗：' + e.message); }
@@ -5318,6 +5513,8 @@ $('#rpList').addEventListener('click', async e => {
   const it = e.target.closest('.rpitem'); if (it) rpShow(+it.dataset.ri);
 });
 $('#etaClose').onclick = () => { etaSeq++; $('#etaBox').hidden = true; };
+if ($('#cctvClose')) $('#cctvClose').onclick = closeCctvBox;
+if ($('#cctvRef')) $('#cctvRef').onclick = refreshCctvImg;
 { // 拖動結果面板的頂部：向上拉＝全屏結果，向下拉＝一半地圖；點一下摘要＝回到搜索
   let y0 = null;
   $('#sheetHead').addEventListener('pointerdown', e => { if (!e.target.closest('button')) y0 = e.clientY; });
