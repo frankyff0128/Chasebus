@@ -595,7 +595,7 @@ body.home-exp #locate{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 196px)
 .sw-pill::after{content:'';position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:10px;background:#fff;transition:transform .18s;box-shadow:0 1px 3px rgba(0,0,0,.35)}
 .set-row.tog[aria-checked="true"] .sw-pill{background:#3fc2aa}
 .set-row.tog[aria-checked="true"] .sw-pill::after{transform:translateX(18px)}
-/* v20.1 塞車路段交通快拍 CCTV 標記與預覽彈窗 */
+/* v20.2 塞車路段交通快拍 CCTV 標記與預覽彈窗 */
 .cctv-pin{width:26px;height:26px;border-radius:13px;background:rgba(15,24,36,.92);color:#fff;border:2px solid #ef4444;box-shadow:0 2px 8px rgba(0,0,0,.55),0 0 0 3px rgba(239,68,68,.26);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .12s}
 .cctv-pin.slow{border-color:#f59e0b;box-shadow:0 2px 8px rgba(0,0,0,.55),0 0 0 3px rgba(245,158,11,.24)}
 .cctv-pin:active{transform:scale(.92)}
@@ -618,7 +618,7 @@ body.home-exp #locate{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 196px)
 </div>
 <div id="envWarn" class="banner" hidden style="position:fixed;z-index:1300;left:12px;right:12px;top:70px"></div>
 <button type="button" class="fab" id="btnSet" aria-label="設定"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
-<div class="brand">追巴士<span class="ver">v20.1</span></div>
+<div class="brand">追巴士<span class="ver">v20.2</span></div>
 <button type="button" class="fab" id="locate" aria-label="回到目前位置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="7" stroke-opacity=".35"/></svg></button>
 
 <div id="homeBox" class="open">
@@ -1170,9 +1170,16 @@ const isGmb = r => r.co[0] === 'gmb';
 const isRail = r => r.co[0] === 'rail';
 const isLrt = r => r.co[0] === 'lrt';
 const isWholeEta = r => isKmb(r) || isMtr(r); // 九巴及港鐵巴士一次請求返回全線所有站
+const isJointKmbCtb = r => !!(isKmb(r) && r.co && r.co.includes('ctb') && r.stopsByCo && r.stopsByCo.ctb && r.bound && r.bound.ctb);
 const coLabel = r => isKmb(r) ? '九巴' : isCtb(r) ? '城巴' : isNlb(r) ? '嶼巴' : isGmb(r) ? '專線小巴' : isRail(r) ? '港鐵' : isLrt(r) ? '輕鐵' : '港鐵巴士';
 const coFam = r => isKmb(r) ? 'KMB' : isCtb(r) ? 'CTB' : isNlb(r) ? 'NLB' : isGmb(r) ? 'GMB' : isRail(r) ? 'RAIL' : isLrt(r) ? 'LRT' : 'MTR';
 const coCls = r => isKmb(r) ? '' : isCtb(r) ? ' c' : isNlb(r) ? ' n' : isGmb(r) ? ' g' : isRail(r) ? ' r' : isLrt(r) ? ' l' : ' m';
+function jointCtbKey(r, p) {
+  if (!isJointKmbCtb(r) || p == null) return null;
+  const idx = r.pos ? r.pos[p] : p;
+  const sid = r.stopsByCo.ctb[idx];
+  return sid ? ('c|' + sid + '|' + r.route) : null;
+}
 function boardKey(L) {
   const r = L.r;
   if (isKmb(r)) return 'k|' + r.route + '|' + r.st;
@@ -1183,9 +1190,24 @@ function boardKey(L) {
   if (isLrt(r)) return 'l|' + String(r.stopsByCo.lrt[r.pos[L.i]]).replace(/^(?:lrt:)?(?:LR)?/i, '');
   return 'c|' + r.stopsByCo.ctb[r.pos[L.i]] + '|' + r.route;
 }
+function boardKeys(L) {
+  const k0 = boardKey(L);
+  const jk = jointCtbKey(L.r, L.i);
+  return jk ? [k0, jk] : [k0];
+}
+function mergeDedupEta(list, gapMs) {
+  const gap = gapMs || 60000;
+  const sorted = list.slice().sort((a, b) => a.t - b.t);
+  const out = [];
+  for (const x of sorted) {
+    if (out.length && Math.abs(x.t - out[out.length - 1].t) < gap) continue;
+    out.push(x);
+  }
+  return out;
+}
 function legKeys(L) {
   const r = L.r;
-  if (isWholeEta(r)) return [boardKey(L)];
+  if (isWholeEta(r)) return boardKeys(L);
   const g = Math.max(CTB_GAP, Math.ceil((L.j - L.i) / Math.max(1, SPEED.ctbSampleMax - 1)));
   return sampleIdx(L.i, L.j, g).map(p => boardKey({ r, i: p }));
 }
@@ -1215,12 +1237,36 @@ function parseMtrSchedule(j, fetchedAt) {
 function etaAtRaw(r, p, store) {
   if (isKmb(r)) {
     const key = 'k|' + r.route + '|' + r.st, data = store.get(key);
-    if (!data) return null;
-    if (!store.by) store.by = new Map();
-    const bk = key + '|' + r.bound.kmb;
-    let by = store.by.get(bk);
-    if (!by) { by = etaBySeq(data, r.bound.kmb, r.st); store.by.set(bk, by); }
-    return by.get(r.pos[p] + 1) || [];
+    const jk = jointCtbKey(r, p);
+    const cData = jk ? store.get(jk) : null;
+    if (!data && !cData) return null;
+    let kList = [];
+    if (data) {
+      if (!store.by) store.by = new Map();
+      const bk = key + '|' + r.bound.kmb;
+      let by = store.by.get(bk);
+      if (!by) { by = etaBySeq(data, r.bound.kmb, r.st); store.by.set(bk, by); }
+      kList = by.get(r.pos[p] + 1) || [];
+    }
+    if (!cData) return kList;
+    if (!store.cby) store.cby = new Map();
+    const cmk = jk + '|' + r.bound.ctb, chit = store.cby.get(cmk);
+    let cList;
+    if (chit && chit.d === cData) {
+      cList = chit.out;
+    } else {
+      cList = [];
+      for (const x of cData) {
+        if (!x.eta || x.dir !== r.bound.ctb) continue;
+        const t = Date.parse(x.eta);
+        if (isFinite(t)) cList.push({ t, rmk: x.rmk_tc || '', src: 'ctb' });
+      }
+      cList.sort((a, b) => a.t - b.t);
+      store.cby.set(cmk, { d: cData, out: cList });
+    }
+    if (!kList.length) return cList;
+    if (!cList.length) return kList;
+    return mergeDedupEta(kList.concat(cList), 60000);
   }
   if (isMtr(r)) {
     const key = 'm|' + r.route, data = store.get(key);
@@ -2512,15 +2558,15 @@ async function runSearch(boost) {
     const k1 = new Set();
     for (const p of direct) { const ks = planKeys(p); if (k1.size + ks.length <= SPEED.directKeys) ks.forEach(k => k1.add(k)); }
     const firstKeys = new Set(), tr2Quota1 = Math.round(SPEED.firstKeys * SPEED.tr2Share);
-    for (const p of others) { if (firstKeys.size >= tr2Quota1) break; if (p.legs.length >= 3) firstKeys.add(boardKey(p.legs[0])); }
-    for (const p of others) { if (firstKeys.size >= SPEED.firstKeys) break; firstKeys.add(boardKey(p.legs[0])); }
+    for (const p of others) { if (firstKeys.size >= tr2Quota1) break; if (p.legs.length >= 3) boardKeys(p.legs[0]).forEach(k => firstKeys.add(k)); }
+    for (const p of others) { if (firstKeys.size >= SPEED.firstKeys) break; boardKeys(p.legs[0]).forEach(k => firstKeys.add(k)); }
     setStatus(`找到 ${direct.length} 條直達路線和 ${others.length} 個轉乘方案，正在查實時到站…`);
     const specKeys = new Set(); if (SPEED.spec > 0) for (const p of others.slice(0, SPEED.spec)) planKeys(p).forEach(k => specKeys.add(k));   // 預先同時查最有希望的轉乘方案
     await getKeys([...k1, ...firstKeys, ...specKeys], '查詢直達及第一程的實時到站'); tm('查第一批班次（' + lastKeys + ' 項）');
     try { // 只對九巴全線查過但所有站都沒有預報、也沒有時間表推算的路線標為停駛（城巴逐站查不誤殺；夜間前後保留 N 字頭通宵線）
       const dead = new Set(), hrNow = new Date().getHours(), lateNight = hrNow >= 22 || hrNow < 6;
       nt.routes.forEach((r, ri) => {
-        if (nt.inactive[ri] || !isKmb(r)) return;
+        if (nt.inactive[ri] || !isKmb(r) || isJointKmbCtb(r)) return;
         if (lateNight && /^N/i.test(r.route)) return;
         const fetchedAny = !!store.get('k|' + r.route + '|' + r.st);
         if (!fetchedAny) return;
@@ -2679,7 +2725,7 @@ async function runSearch(boost) {
     const pickBoard = (list, limit) => {
       for (const { p } of list) {
         if (chosenSet.has(p)) continue;
-        const ks = p.legs.map(boardKey).filter(k => !fetched.has(k));
+        const ks = p.legs.flatMap(boardKeys).filter(k => !fetched.has(k));
         const extra = ks.filter(k => !keySet2a.has(k)).length;
         if (keySet2a.size + extra > limit) continue;
         ks.forEach(k => keySet2a.add(k)); chosenSet.add(p); chosen.push(p);
@@ -2738,7 +2784,7 @@ async function runSearch(boost) {
           const r = nt.routes[ri]; let jd = -1;
           for (let j = k + 1; j < r.stops.length; j++) if (dNear.has(r.stops[j])) { jd = j; break; }
           if (jd < 0) continue;
-          (isWholeEta(r) ? [boardKey({ r, i: k })] : legKeys({ r, i: k, j: jd })).forEach(q => sk.push(q));
+          (isWholeEta(r) ? boardKeys({ r, i: k }) : legKeys({ r, i: k, j: jd })).forEach(q => sk.push(q));
         }
         keys.push(...[...new Set(sk)].filter(k => !fetched.has(k)).slice(0, SPEED.suppKeys));
         await getKeys(keys, '查詢新方案及候車較長的轉乘站的班次'); tm('逐步搜索與補查的班次（' + lastKeys + ' 項）');
@@ -2765,7 +2811,7 @@ async function runSearch(boost) {
           const r = nt.routes[ri]; let jd = -1;
           for (let j = k + 1; j < r.stops.length; j++) if (dNear.has(r.stops[j])) { jd = j; break; }
           if (jd < 0) continue;
-          (isWholeEta(r) ? [boardKey({ r, i: k })] : legKeys({ r, i: k, j: jd })).forEach(q => keys.push(q));
+          (isWholeEta(r) ? boardKeys({ r, i: k }) : legKeys({ r, i: k, j: jd })).forEach(q => keys.push(q));
         }
         const todo = [...new Set(keys)].filter(k => !fetched.has(k)).slice(0, SPEED.suppKeys);
         todoN = todo.length;
@@ -3080,7 +3126,7 @@ function schedList(r, p, nowMs) {
       for (let t = start <= lo ? start + Math.ceil((lo - start) / hw) * hw : start; t <= end && t <= hi && out.length < 60; t += hw) out.push({ t, rmk: '原定班次（按時間表推算）', src: 'sched' });
     }
   }
-  return out.sort((x, y) => x.t - y.t).slice(0, 3);
+  return mergeDedupEta(out, 90000).slice(0, 3);
 }
 function fareOf(r, i) {
   if (r.fares && i != null && r.fares[i] > 0) return r.fares[i];
@@ -3187,8 +3233,10 @@ function renderResults(searching) {
     }).join('');
     const altHtml = (alts && alts.length) ? `<div class="rc-alts"><div class="rc-alts-h">也可乘</div>${alts.map((a, ai) => `<div class="rc-alt-row"><div class="rc-alt-legs">${a.ev.legs.map((l, kk) => { const w = Math.max(0, Math.round(l.wait / 60000)); return rtBadge(l.r, kk, ai) + '<span class="wt ' + etaClsOf(w) + '">' + (w < 1 ? '即將' : w + '分') + '</span>'; }).join('<span style="opacity:.4">→</span>')}</div><span class="rc-alt-t">${Math.max(1, Math.round(a.ev.totalSec / 60))} 分</span></div>`).join('')}</div>` : '';
     const note = tag ? `<span class="rc-note ${tagCls}">· ${esc(tag)}</span>` : '';
+    const firstSched = bLeg < 0 && first && first.board && first.board.src === 'sched';
+    const schedBadge = firstSched ? '<span class="rc-sched" style="margin-right:4px">時間表</span>' : '';
     const next2 = bLeg < 0 && first.next2Min != null ? `<span>下班 ${first.next2Min < 1 ? '即將' : first.next2Min + '分'}</span>` : '';
-    const meta = next2 + `<span class="rc-fare">${fareTxt(ev, plan)}</span>`;
+    const meta = schedBadge + next2 + `<span class="rc-fare">${fareTxt(ev, plan)}</span>`;
     const hasAltFast = expired && current.some((c, ci) => ci !== idx && !c.expired);
     let chaseTxt = chaseNote ? chaseNote.text : '';
     if (chaseNote && bLeg < 0) {
@@ -4271,9 +4319,24 @@ async function loadEta() {
   $('#etaBody').textContent = '查詢中…';
   try {
     let list;
-    if (isKmb(r)) {   // 九巴：只查這個站這條路線，不用查整條路線
-      const d = (await getJSON(`${KMB}/eta/${r.stops[i]}/${encodeURIComponent(r.route)}/${r.st}`, 8000, 1, true)).data || [];
-      list = d.filter(x => x.eta && x.dir === r.bound.kmb).map(x => ({ t: Date.parse(x.eta), rmk: x.rmk_tc || '' })).filter(x => isFinite(x.t)).sort((a, b) => a.t - b.t);
+    const isJoint = isJointKmbCtb(r);
+    if (isKmb(r)) {   // 九巴（及九巴＋城巴聯營路線）：同時查九巴與城巴實時預報並合併去重
+      const kmbP = getJSON(`${KMB}/eta/${r.stops[i]}/${encodeURIComponent(r.route)}/${r.st}`, 8000, 1, true)
+        .then(j => (j.data || []).filter(x => x.eta && x.dir === r.bound.kmb).map(x => ({ t: Date.parse(x.eta), rmk: x.rmk_tc || '', src: 'kmb' })).filter(x => isFinite(x.t)));
+      const jk = isJoint ? jointCtbKey(r, i) : null;
+      if (jk) {
+        const stC = new Map();
+        const ctbP = fetchEta(jk, stC, true).then(() => {
+          const cd = stC.get(jk) || [];
+          return cd.filter(x => x.eta && x.dir === r.bound.ctb).map(x => ({ t: Date.parse(x.eta), rmk: x.rmk_tc || '', src: 'ctb' })).filter(x => isFinite(x.t));
+        });
+        const [rk, rc] = await Promise.allSettled([kmbP, ctbP]);
+        if (rk.status === 'rejected' && rc.status === 'rejected') throw rk.reason;
+        const merged = (rk.status === 'fulfilled' ? rk.value : []).concat(rc.status === 'fulfilled' ? rc.value : []);
+        list = mergeDedupEta(merged, 60000);
+      } else {
+        list = (await kmbP).sort((a, b) => a.t - b.t);
+      }
     } else { const st = new Map(); await fetchEta(boardKey({ r, i }), st, true); list = etaAt(r, i, st); }
     if (seq !== etaSeq) return;
     const now = Date.now();
@@ -4314,7 +4377,7 @@ async function loadEta() {
       }
     }
     $('#etaBody').innerHTML = (list && list.length)
-      ? list.slice(0, 4).map(x => { const m = Math.max(0, Math.round((x.t - now) / 60000)); return `<div style="font-size:18px;margin:4px 0"><b>${m === 0 ? '即將到達' : m + ' 分鐘'}</b>${x.rmk && x.rmk.indexOf('原定') >= 0 ? '<span class="hint">（原定班次）</span>' : ''}</div>`; }).join('') + `<div class="hint">更新時間 ${new Date().toLocaleTimeString('zh-HK')}</div>`
+      ? list.slice(0, 4).map(x => { const m = Math.max(0, Math.round((x.t - now) / 60000)); const coTag = isJoint ? `<span class="hint"> · ${x.src === 'ctb' ? '城巴' : '九巴'}</span>` : ''; return `<div style="font-size:18px;margin:4px 0"><b>${m === 0 ? '即將到達' : m + ' 分鐘'}</b>${coTag}${x.rmk && x.rmk.indexOf('原定') >= 0 ? '<span class="hint">（原定班次）</span>' : ''}</div>`; }).join('') + `<div class="hint">更新時間 ${new Date().toLocaleTimeString('zh-HK')}</div>`
       : '現在沒有這條路線的到站預報。';
   } catch (e) {
     if (seq !== etaSeq) return;
@@ -4350,7 +4413,7 @@ async function renderBetaDash() {
 
 function buildTripReport() {
   const out = [];
-  const ver = ($('.ver') && $('.ver').textContent) || 'v20.1';
+  const ver = ($('.ver') && $('.ver').textContent) || 'v20.2';
   out.push(`=== 追巴士 ${ver} 行程診斷 ===`);
   out.push(`時間：${new Date().toLocaleString('zh-HK')}｜畫面：${innerWidth}×${innerHeight} (@${(devicePixelRatio || 1).toFixed(1)}x)`);
   const oSrc = pts.o ? (pts.o.gps ? 'GPS' : (pts.o.label === '屋企' ? '屋企' : '手選')) : '未設';
@@ -4990,7 +5053,7 @@ async function maybeCheckPreArrival(now, forceRefresh) {
   }
   const topCands = cands.slice(0, 10);
   if (!topCands.length) return;
-  const ks = [...new Set(topCands.map(c => boardKey({ r: c.r, i: c.i })))];
+  const ks = [...new Set(topCands.flatMap(c => boardKeys({ r: c.r, i: c.i })))];
   await pool(ks, 6, k => fetchEta(k, store, true));
   store.by = null; store.cby = null; store.mby = null; store.flow = null;
   if (!boardState || boardState.item !== item || boardState.legIdx !== bLeg) return;
@@ -5151,7 +5214,7 @@ async function refreshVisibleEtas(silent, forceGps) {
     const visSet = new Set(current.slice(0, shownD).concat(current.slice(nDirect, nDirect + shownT)).slice(0, 12));
     if (prevSel) visSet.add(prevSel);
     const vis = [...visSet];
-    const ks = [...new Set(vis.flatMap(x => x.plan.legs.map(boardKey)))];
+    const ks = [...new Set(vis.flatMap(x => x.plan.legs.flatMap(boardKeys)))];
     await pool(ks, 10, k => fetchEta(k, store, true));
     store.by = null; store.cby = null; store.mby = null; store.flow = null; store.sched = null;
     const now = Date.now(); searchState.now = now;
