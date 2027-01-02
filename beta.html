@@ -635,7 +635,7 @@ body.picking #homeBtn,body.picking #refEta,body.picking #sum,body.picking #refMe
 </div>
 <div id="envWarn" class="banner" hidden style="position:fixed;z-index:1300;left:12px;right:12px;top:70px"></div>
 <button type="button" class="fab" id="btnSet" aria-label="設定"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0 4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
-<div class="brand">追巴士<span class="ver">v20.4</span></div>
+<div class="brand">追巴士<span class="ver">v20.5</span></div>
 <button type="button" class="fab" id="locate" aria-label="回到目前位置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="7" stroke-opacity=".35"/></svg></button>
 
 <div id="homeBox" class="open">
@@ -1556,11 +1556,17 @@ function chainAll(listAt, i, last, cum, t0) {
   let pa = i, t = t0, p = i + 1;
   while (p <= last) {
     let matched = false;
+    const nx = (listAt(pa) || []).find(x => x.t > t + 30000);
     for (let skip = 0; skip <= 2 && p + skip <= last; skip++) {
       const pb = p + skip;
-      let limit = Infinity;
-      if (skip === 0) { const nx = (listAt(pa) || []).find(x => x.t > t); if (nx) limit = nx.t; }
-      const lo = t + (skip === 0 ? 0 : 0.4 * (cum[pb] - cum[pa]) * 1000);
+      const segEst = Math.max(45, (cum[pb] || 0) - (cum[pa] || 0));
+      // 單段（1–3 站）行車上限：容許嚴重塞車，但嚴禁 skip>=1 或缺站時跨班次跳去幾十分鐘後嘅下一班車
+      let limit = t + Math.max(600, segEst * 3.2 + 300) * 1000;
+      if (nx) {
+        const nxLim = nx.t + (skip === 0 ? 0.75 : 1.0) * segEst * 1000;
+        if (nxLim < limit) limit = nxLim;
+      }
+      const lo = t + (skip === 0 ? (segEst >= 240 ? 0.35 * segEst * 1000 : 0) : 0.35 * segEst * 1000);
       const cand = (listAt(pb) || []).find(x => x.t > t && x.t >= lo && x.t < limit);
       if (cand) { t = cand.t; out.set(pb, t); pa = pb; p = pb + 1; matched = true; break; }
     }
@@ -1568,19 +1574,82 @@ function chainAll(listAt, i, last, cum, t0) {
   }
   return out;
 }
-/* 城巴：只隔幾個站查一次，下一個查詢站的時間不可能比估計行車時間快太多（minFrac）。
-   回傳 Map：站位置 -> 到達時間（只含已確認的站） */
+/* 城巴及聯營城巴班次：按實際已查到嘅抽樣站追蹤，並加上單段上限防止跨班次跳車 */
 function chainSparse(listAt, samples, cum, t0, minFrac) {
   const out = new Map([[samples[0], t0]]);
   let t = t0;
   for (let q = 1; q < samples.length; q++) {
     const pa = samples[q - 1], pb = samples[q];
-    const lo = t + minFrac * (cum[pb] - cum[pa]) * 1000;
-    const cand = (listAt(pb) || []).find(x => x.t > t && x.t >= lo);
+    const segEst = Math.max(60, (cum[pb] || 0) - (cum[pa] || 0));
+    const lo = t + minFrac * segEst * 1000;
+    let hi = t + Math.max(900, segEst * 2.8 + 360) * 1000;
+    const nx = (listAt(pa) || []).find(x => x.t > t + 30000);
+    if (nx) {
+      const nxLim = nx.t + segEst * 1.15 * 1000;
+      if (nxLim < hi) hi = nxLim;
+    }
+    const cand = (listAt(pb) || []).find(x => x.t > t && x.t >= lo && x.t <= hi);
     if (!cand) break;
     t = cand.t; out.set(pb, t);
   }
   return out;
+}
+function ctbSamplesFor(r, i, last, store, joint) {
+  const out = [i];
+  if (store) {
+    for (let p = i + 1; p <= last; p++) {
+      const k = joint ? jointCtbKey(r, p) : boardKey({ r, i: p });
+      if (k && store.has(k)) out.push(p);
+    }
+  }
+  return out.length >= 2 ? out : sampleIdx(i, last, CTB_GAP);
+}
+function routeListAt(r, store, srcHint) {
+  if (!isJointKmbCtb(r) || (srcHint !== 'kmb' && srcHint !== 'ctb' && srcHint !== 'sched')) {
+    return p => etaAt(r, p, store, true);
+  }
+  if (srcHint === 'ctb') {
+    return p => {
+      const a = etaAtRaw(r, p, store);
+      return a ? a.filter(x => x.src === 'ctb') : a;
+    };
+  }
+  return p => {
+    const a = etaAt(r, p, store, true);
+    return a ? a.filter(x => x.src !== 'ctb') : a;
+  };
+}
+function inferJointSrc(r, i, t0, store) {
+  if (!isJointKmbCtb(r) || !store) return null;
+  const a = etaAt(r, i, store, true) || [];
+  let best = null, bd = 20000;
+  for (const x of a) {
+    const d = Math.abs(x.t - t0);
+    if (d <= bd) { bd = d; best = x.src; }
+  }
+  return best;
+}
+/* 聯營路線按班次所屬公司（九巴全站 vs 城巴抽樣站）獨立追蹤，杜絕 00:33 城巴班次誤駁落 01:30 九巴時段班次 */
+function chainRoute(r, i, last, pickOrT, store) {
+  const t0 = (pickOrT && typeof pickOrT === 'object') ? pickOrT.t : pickOrT;
+  const src = (pickOrT && typeof pickOrT === 'object' && pickOrT.src) ? pickOrT.src : inferJointSrc(r, i, t0, store);
+  const listAt = routeListAt(r, store, src);
+  if (isJointKmbCtb(r)) {
+    if (src === 'ctb') {
+      return { m: chainSparse(listAt, ctbSamplesFor(r, i, last, store, true), r.cum, t0, 0.35), listAt, src: 'ctb', t0 };
+    }
+    if (src === 'kmb' || src === 'sched') {
+      return { m: chainAll(listAt, i, last, r.cum, t0), listAt, src: 'kmb', t0 };
+    }
+    const lk = routeListAt(r, store, 'kmb'), lc = routeListAt(r, store, 'ctb');
+    const mk = chainAll(lk, i, last, r.cum, t0);
+    const mc = chainSparse(lc, ctbSamplesFor(r, i, last, store, true), r.cum, t0, 0.35);
+    return mc.size > mk.size ? { m: mc, listAt: lc, src: 'ctb', t0 } : { m: mk, listAt: lk, src: 'kmb', t0 };
+  }
+  if (isWholeEta(r)) {
+    return { m: chainAll(listAt, i, last, r.cum, t0), listAt, src: src || 'whole', t0 };
+  }
+  return { m: chainSparse(listAt, ctbSamplesFor(r, i, last, store, false), r.cum, t0, 0.35), listAt, src: src || 'sparse', t0 };
 }
 /* 官方到站預報只列出每個站「接下來幾班車」，而且終點站通常沒有預報，所以長途行程的後段（或終點站）
    常常追蹤不到。追蹤不到的部分，用「已追蹤到的那段的實際車速」去推算（限制在 0.6 至 1.8 倍之間），並標示為估算。 */
@@ -1603,10 +1672,10 @@ function segRatio(A, B, est) {
 }
 /* 同一時刻相鄰兩站的班次對起來，得出「這一段現在實際要多久」（逐段，不是整條路線取一個平均） */
 function flowSegs(listAt, i, j, cum) {
-  const dt = new Array(j + 1).fill(0), rs = [];
+  const dt = new Array(j + 1).fill(0), rs = [], maxG = Math.max(CTB_GAP, 8);
   for (let p = i; p < j; p++) {
     const A = listAt(p); if (!A || !A.length) continue;
-    for (let g = 1; g <= CTB_GAP && p + g <= j; g++) {
+    for (let g = 1; g <= maxG && p + g <= j; g++) {
       const B = listAt(p + g);
       if (B && B.length) {
         const x = segRatio(A, B, cum[p + g] - cum[p]);
@@ -1637,21 +1706,17 @@ function extrapolate(m, i, j, cum, t0, listAt) {
    取每條路線下一班能趕上的車，算出它到沿途各站的時間；每個站只記住最早到達的時間；
    重複到轉車上限，把能走到終點的組合挑出來，再交給原本的精算（evalPlan）重新計算。
    第一步只用已經查到的實時資料，不增加查詢。 */
-function rideTimes(r, i, last, t0, store) {
+function rideTimes(r, i, last, pickOrT, store) {
+  const t0 = (pickOrT && typeof pickOrT === 'object') ? pickOrT.t : pickOrT;
   if (isRail(r) || isLrt(r)) {
     const out = new Array(last + 1).fill(0);
     for (let j = i + 1; j <= last; j++) out[j] = t0 + ((r.cum[j] || 0) - (r.cum[i] || 0)) * 1000;
     return out;
   }
-  const listAt = p => etaAt(r, p, store, true);
-  let m = isWholeEta(r) ? chainAll(listAt, i, last, r.cum, t0) : chainSparse(listAt, sampleIdx(i, last, CTB_GAP), r.cum, t0, 0.4);
-  if (isJointKmbCtb(r) && m.size <= 1) {
-    const mc = chainSparse(listAt, sampleIdx(i, last, CTB_GAP), r.cum, t0, 0.4);
-    if (mc.size > m.size) m = mc;
-  }
+  const { m, listAt, src } = chainRoute(r, i, last, pickOrT, store);
   let q = i, tq = t0;
   for (const [p, tp] of m) if (p > q) { q = p; tq = tp; }
-  const stat = r.cum[q] - r.cum[i], fc = store.flow || (store.flow = new Map()), fk = r.id + '|' + i + '|' + last;
+  const stat = r.cum[q] - r.cum[i], fc = store.flow || (store.flow = new Map()), fk = r.id + '|' + src + '|' + i + '|' + last;
   let f = fc.get(fk); if (!f) { f = flowSegs(listAt, i, last, r.cum); fc.set(fk, f); }
   const ratio = Math.min(1.8, Math.max(0.6, f.ratio != null ? f.ratio : (stat > 120 ? (tq - t0) / 1000 / stat : 1)));
   const out = new Array(last + 1).fill(0);
@@ -1705,7 +1770,7 @@ function chaseSearch(nt, store, ctx, oNear, dNear, maxRides, transferM) {
         const railOutMs = isRail(r) ? RAIL_OUT_SEC * 1000 : 0;
         const pb = pickBus(list, lab.t + railInMs + (k > 1 ? TRANSFER_BUF_MS : 0), k > 1);
         if (!pb) continue;
-        const last = r.stops.length - 1, times = rideTimes(r, pi, last, pb.pick.t, store);
+        const last = r.stops.length - 1, times = rideTimes(r, pi, last, pb.pick, store);
         for (let j = pi + 1; j <= last; j++) {
           const tj = times[j]; if (!(tj > 0)) continue;
           const tjOut = tj + railOutMs;
@@ -1734,19 +1799,13 @@ function chaseSearch(nt, store, ctx, oNear, dNear, maxRides, transferM) {
 }
 
 /* 一程巴士從第 L.i 站（上車時間 t0）到第 L.j 站的到達時間。回傳 {t, est}；est 為 true 表示含推算 */
-function rideArrive(L, t0, store) {
+function rideArrive(L, pickOrT, store) {
   const r = L.r;
+  const t0 = (pickOrT && typeof pickOrT === 'object') ? pickOrT.t : pickOrT;
   if (isRail(r) || isLrt(r)) {
     return { t: t0 + ((r.cum[L.j] || 0) - (r.cum[L.i] || 0)) * 1000, est: false };
   }
-  const listAt = p => etaAt(r, p, store, true);
-  let m = isWholeEta(r)
-    ? chainAll(listAt, L.i, L.j, r.cum, t0)
-    : chainSparse(listAt, sampleIdx(L.i, L.j, CTB_GAP), r.cum, t0, 0.4);
-  if (isJointKmbCtb(r) && !m.has(L.j) && m.size <= 1) {
-    const mc = chainSparse(listAt, sampleIdx(L.i, L.j, CTB_GAP), r.cum, t0, 0.4);
-    if (mc.size > m.size) m = mc;
-  }
+  const { m, listAt } = chainRoute(r, L.i, L.j, pickOrT, store);
   if (m.has(L.j)) return { t: m.get(L.j), est: false };
   return { t: extrapolate(m, L.i, L.j, r.cum, t0, listAt), est: true };
 }
@@ -1810,7 +1869,7 @@ function evalPlan(plan, ctx) {
       if (!pk) return { drop: 'nobus', route: r.route };
       waitMs = pk.pick.t - t;
     }
-    const ride = rideArrive(L, pk.pick.t, store);
+    const ride = rideArrive(L, pk.pick, store);
     const outArrive = ride.t + railOutMs;
     const leg = mkLeg(r, L.i, L.j, pk.pick, pk.after, outArrive, waitMs, now, ride.est, pk.synth);
     if (n > 0 && leg.wait < TRANSFER_BUF_MS) leg.tight = true;
@@ -1836,7 +1895,6 @@ function evalPlan(plan, ctx) {
 function evalDirectKmb(r, oNear, dNear, ctx) {
   const { now, store, stops } = ctx;
   let best = null, sawBus = false, sawData = false;
-  const listAt = p => etaAt(r, p, store, true);
   for (let i = 0; i < r.stops.length - 1; i++) {
     const dO = oNear.get(r.stops[i]);
     if (dO === undefined) continue;
@@ -1857,11 +1915,7 @@ function evalDirectKmb(r, oNear, dNear, ctx) {
       const walkO = wo.normMin === 0 ? 0 : (hurryWalk ? Math.max(1, Math.min(wo.normMin, Math.round(availSec / 60))) : wo.normMin);
       const reachStopT = now + Math.min(wo.normSec * 1000, Math.max(0, pick.t - now));
       const waitMs = Math.max(0, pick.t - reachStopT);
-      let m = chainAll(listAt, i, r.stops.length - 1, r.cum, pick.t);
-      if (isJointKmbCtb(r) && m.size <= 1) {
-        const mc = chainSparse(listAt, sampleIdx(i, r.stops.length - 1, CTB_GAP), r.cum, pick.t, 0.4);
-        if (mc.size > m.size) m = mc;
-      }
+      const { m, listAt } = chainRoute(r, i, r.stops.length - 1, pick, store);
       for (let j = i + 1; j < r.stops.length; j++) {
         const dD = dNear.get(r.stops[j]);
         if (dD === undefined) continue;
@@ -4888,7 +4942,7 @@ async function renderBetaDash() {
 
 function buildTripReport() {
   const out = [];
-  const ver = ($('.ver') && $('.ver').textContent) || 'v20.4';
+  const ver = ($('.ver') && $('.ver').textContent) || 'v20.5';
   out.push(`=== 追巴士 ${ver} 行程診斷 ===`);
   out.push(`時間：${new Date().toLocaleString('zh-HK')}｜畫面：${innerWidth}×${innerHeight} (@${(devicePixelRatio || 1).toFixed(1)}x)`);
   const oSrc = pts.o ? (pts.o.gps ? 'GPS' : (pts.o.label === '屋企' ? '屋企' : '手選')) : '未設';
@@ -5442,10 +5496,8 @@ function estimateBoardedRemain(item, k, now) {
         if (nextP === L.j) {
           tArr = candNext.t;
         } else {
-          const m = isWholeEta(r)
-            ? chainAll(p => etaAt(r, p, store), nextP, L.j, r.cum, candNext.t)
-            : chainSparse(p => etaAt(r, p, store), sampleIdx(nextP, L.j, CTB_GAP), r.cum, candNext.t, 0.4);
-          tArr = m.has(L.j) ? m.get(L.j) : extrapolate(m, nextP, L.j, r.cum, candNext.t, p => etaAt(r, p, store));
+          const { m, listAt } = chainRoute(r, nextP, L.j, candNext, store);
+          tArr = m.has(L.j) ? m.get(L.j) : extrapolate(m, nextP, L.j, r.cum, candNext.t, listAt);
         }
         if (isFinite(tArr) && tArr > now) {
           const cs = Math.round((tArr - now) / 1000);
